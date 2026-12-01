@@ -1,0 +1,89 @@
+# File: docker-compose.yml
+# Author: Marc Bria UAB (marc.bria@uab.es)
+
+services:
+  db:
+    platform: linux/amd64
+    image: ${DB_VERSION:-mariadb:11.8}
+    env_file:
+      - .env
+    container_name: "pkp_db_${COMPOSE_PROJECT_NAME:-demo}"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-changeMePlease}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-pkp}"
+      MYSQL_USER: "${MYSQL_USER:-pkp}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-changeMePlease}"
+    volumes:
+      - ./volumes/db:/var/lib/mysql
+      - ./volumes/logs/db:/var/log/mysql
+      - ./volumes/config/db.charset.conf:/etc/mysql/conf.d/charset.cnf
+      - ./init:/docker-entrypoint-initdb.d
+    networks:
+      - inside
+    restart: unless-stopped
+
+  app:
+    platform: linux/amd64
+    image: ${IMAGE_SOURCE:-local}/${PKP_TOOL:-omp}:${PKP_VERSION:-3_3_0-20}
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Modify .env to change this arguments
+        PKP_TOOL: ${PKP_TOOL:-omp}
+        PKP_VERSION: ${PKP_VERSION}
+        WEB_SERVER: ${WEB_SERVER}
+        BUILD_PKP_APP_OS: ${BUILD_PKP_APP_OS}
+    env_file:
+      - .env
+    container_name: "pkp_app_${COMPOSE_PROJECT_NAME:-demo}"
+    hostname: "${COMPOSE_PROJECT_NAME:-demo}"
+    ports:
+      - ${HTTP_PORT:-8081}:80
+      - ${HTTPS_PORT:-443}:443
+    volumes:
+      - ../plugin:/var/www/html/plugins/generic/veracity
+      # Keep host and container sync:
+      - /etc/localtime:/etc/localtime
+      - ./volumes/private:/var/www/files
+      - ./volumes/public:/var/www/html/public
+      # Apache logs stream to stdout/stderr via container symlinks (required for rootless www-data)
+      # Seed data for reproducible testing environment
+      - ./seed-data:/seed-data:ro
+      # Persistent OJS config (includes installed=On flag and app_key)
+      - ./volumes/config/pkp.config.inc.php:/var/www/html/config.inc.php
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # Normalize permissions for bind-mounted files volume.
+        # This prevents OJS upload failures when host-created dirs are root-owned.
+        mkdir -p /var/www/files
+        chown -R www-data:www-data /var/www/files || true
+        find /var/www/files -type d -exec chmod 2775 {} \; || true
+        find /var/www/files -type f -exec chmod 0664 {} \; || true
+
+        # Seed files on first startup
+        if [ -d /seed-data/journals ]; then
+          if [ ! -d /var/www/files/journals ] || [ -z "$$(ls -A /var/www/files/journals 2>/dev/null)" ]; then
+            echo "[Init] Copying seed journal files..."
+            cp -r /seed-data/journals /var/www/files/
+            echo "[Init] Seed files copied successfully"
+          else
+            echo "[Init] Journal files already exist, skipping seed"
+          fi
+        fi
+        # Run the original PKP start script
+        exec /usr/local/bin/pkp-start
+#      # WARNING: You can only enable file-volumes if file exists in the container.
+#      - ./volumes/config/apache.htaccess:/var/www/html/.htaccess
+#      - ./volumes/config/php.custom.ini:/usr/local/etc/php/conf.d/custom.ini
+
+    networks:
+      - inside
+    depends_on:
+      - db
+    restart: unless-stopped
+
+networks:
+  inside:
+    external: false

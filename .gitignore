@@ -1,0 +1,50 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Environment files (keep testingjournal/.env dev defaults tracked)
+.env
+.env.local
+.env.*.local
+!testingjournal/.env
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# testingjournal - runtime volumes
+testingjournal/volumes/db/
+testingjournal/volumes/logs/
+testingjournal/volumes/private/
+testingjournal/volumes/public/
+
+# Keep testingjournal config tracked (except local deployment overrides)
+!testingjournal/volumes/config/
+testingjournal/volumes/config/pkp.config.local.inc.php
+testingjournal/docker-compose.override.yml

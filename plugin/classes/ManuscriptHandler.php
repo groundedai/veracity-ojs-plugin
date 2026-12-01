@@ -1,0 +1,279 @@
+<?php
+/**
+ * @file classes/ManuscriptHandler.php
+ *
+ * Copyright (c) 2024 Veracity
+ * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
+ *
+ * @class ManuscriptHandler
+ * @brief Handles manuscript file uploads and sends to Veracity API for citation checking.
+ */
+
+namespace APP\plugins\generic\veracity\classes;
+
+use APP\core\Application;
+use APP\plugins\generic\veracity\classes\Constants;
+use APP\plugins\generic\veracity\VeracityPlugin;
+use PKP\submissionFile\SubmissionFile;
+
+class ManuscriptHandler
+{
+    /** @var VeracityPlugin */
+    public VeracityPlugin $plugin;
+
+    /** @param VeracityPlugin $plugin */
+    public function __construct(VeracityPlugin &$plugin)
+    {
+        $this->plugin = &$plugin;
+    }
+
+    /**
+     * Handle submission file add event
+     *
+     * @param string $hookName
+     * @param array $args
+     * @return bool
+     */
+    public function onSubmissionFileAdd(string $hookName, array $args): bool
+    {
+        $submissionFile = $args[0];
+
+        // Only process SubmissionFile objects
+        if (!($submissionFile instanceof SubmissionFile)) {
+            return false;
+        }
+
+        // Filter by file stage - only process manuscript submissions (stage 2)
+        $fileStage = $submissionFile->getData('fileStage');
+        if ($fileStage !== Constants::MANUSCRIPT_FILE_STAGE) {
+            error_log("Veracity: Skipping file - not a manuscript submission (stage: {$fileStage})");
+            return false;
+        }
+
+        // Get file information
+        $fileId = $submissionFile->getData('fileId');
+        $submissionId = $submissionFile->getData('submissionId');
+        $fileName = $submissionFile->getLocalizedData('name');
+
+        error_log("Veracity: Processing manuscript file - Submission ID: {$submissionId}, File ID: {$fileId}, Name: {$fileName}");
+
+        // Check if API key is configured
+        $contextId = Application::get()->getRequest()->getContext()?->getId() ?? 0;
+        $apiKey = $this->plugin->getSetting($contextId, Constants::API_KEY);
+
+        if (empty($apiKey)) {
+            error_log("Veracity: API key not configured - skipping file processing");
+            return false;
+        }
+
+        // Get the file path
+        $filePath = $this->getFilePath($submissionFile);
+
+        if ($filePath && file_exists($filePath)) {
+            // Send file to Veracity API
+            $submissionFileId = $submissionFile->getId();
+            $sentFileId = $this->buildVeracityFileId($submissionFile);
+            $result = $this->sendToVeracityAPI($filePath, $fileName, $apiKey, $submissionId, $sentFileId);
+
+            if ($result) {
+                // Store the Veracity IDs using plugin settings
+                $this->storeVeracityMapping($contextId, $submissionId, $submissionFileId, $result);
+                error_log("Veracity: Successfully submitted file to API - Transaction ID: {$result['transaction_id']}, File ID: {$result['file_id']}, Sent File ID: {$sentFileId}");
+            }
+        } else {
+            error_log("Veracity: File not found at path: {$filePath}");
+        }
+
+        return false;
+    }
+
+    /**
+     * Store Veracity file mapping in plugin settings
+     *
+     * @param int $contextId
+     * @param int $submissionId
+     * @param int $submissionFileId
+     * @param array $result
+     */
+    private function storeVeracityMapping(int $contextId, int $submissionId, int $submissionFileId, array $result): void
+    {
+        $settingName = Constants::VERACITY_FILE_MAP_PREFIX . $submissionFileId;
+        $submissionSettingName = Constants::VERACITY_SUBMISSION_MAP_PREFIX . $submissionId;
+        $mapping = json_encode([
+            'submission_id' => $submissionId,
+            'submission_file_id' => $submissionFileId,
+            'sent_file_id' => $result['sent_file_id'] ?? null,
+            'transaction_id' => $result['transaction_id'],
+            'file_id' => $result['file_id'],
+            'report_url' => $result['report_url'] ?? null,
+            'timestamp' => date('c')
+        ]);
+        
+        $this->plugin->updateSetting($contextId, $settingName, $mapping);
+        $this->plugin->updateSetting($contextId, $submissionSettingName, $mapping);
+        error_log("Veracity: Stored mapping for submission file {$submissionFileId}");
+    }
+
+    /**
+     * Get Veracity mapping for a submission file
+     *
+     * @param int $contextId
+     * @param int $submissionFileId
+     * @return array|null
+     */
+    public function getVeracityMapping(int $contextId, int $submissionFileId): ?array
+    {
+        $settingName = Constants::VERACITY_FILE_MAP_PREFIX . $submissionFileId;
+        $mapping = $this->plugin->getSetting($contextId, $settingName);
+        
+        if ($mapping) {
+            return json_decode($mapping, true);
+        }
+        
+        return null;
+    }
+
+    /**
+     * Get the full file path for the submission file
+     *
+     * @param SubmissionFile $submissionFile
+     * @return string|null
+     */
+    private function getFilePath(SubmissionFile $submissionFile): ?string
+    {
+        $filePath = $submissionFile->getData('path');
+        
+        if (!$filePath) {
+            return null;
+        }
+
+        // Docker environment uses /var/www/files/
+        $filesBaseDir = '/var/www/files/';
+        $fullPath = $filesBaseDir . $filePath;
+        
+        if (file_exists($fullPath)) {
+            return $fullPath;
+        }
+
+        // Try using Config to get files_dir
+        $filesDir = \PKP\config\Config::getVar('files', 'files_dir');
+        if ($filesDir) {
+            $altPath = rtrim($filesDir, '/') . '/' . $filePath;
+            if (file_exists($altPath)) {
+                return $altPath;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Send file to Veracity API for processing
+     *
+     * @param string $filePath
+     * @param string $fileName
+     * @param string $apiKey
+     * @param int $submissionId
+     * @param string $sentFileId
+    * @return array|null Response with transaction_id, file_id and optional report_url
+     */
+    private function sendToVeracityAPI(string $filePath, string $fileName, string $apiKey, int $submissionId, string $sentFileId): ?array
+    {
+        $url = Constants::API_BASE_URL . '/files/process';
+
+        error_log("Veracity: Sending file to API: {$url}");
+
+        // Create CURLFile object for multipart upload
+        $cFile = new \CURLFile($filePath, $this->getMimeType($filePath), $fileName);
+
+        // Prepare POST data
+        $postData = [
+            'file' => $cFile,
+            // Deterministic client-provided identifier for this specific OJS file revision.
+            'file_id' => $sentFileId
+        ];
+
+        // Initialize cURL
+        $ch = curl_init($url);
+        
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $postData,
+            CURLOPT_HTTPHEADER => [
+                'X-Api-Key: ' . $apiKey,
+                'Accept: application/json'
+            ],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 60,
+            CURLOPT_CONNECTTIMEOUT => 30,
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        
+        curl_close($ch);
+
+        if ($error) {
+            error_log("Veracity: cURL error: {$error}");
+            return null;
+        }
+
+        error_log("Veracity: API response (HTTP {$httpCode}): " . substr($response, 0, 500));
+
+        if ($httpCode >= 200 && $httpCode < 300) {
+            $data = json_decode($response, true);
+            
+            if (isset($data['transaction_id']) && isset($data['file_id'])) {
+                return [
+                    'sent_file_id' => $sentFileId,
+                    'transaction_id' => $data['transaction_id'],
+                    'file_id' => $data['file_id'],
+                    'report_url' => $data['report_url'] ?? null
+                ];
+            }
+        }
+
+        error_log("Veracity: Failed to submit file to API (HTTP {$httpCode})");
+        return null;
+    }
+
+    /**
+     * Build deterministic file ID for outbound Veracity requests.
+     * Format: ojs-s{submission}-f{file}-r{revision}-st{stage}
+     *
+     * @param SubmissionFile $submissionFile
+     * @return string
+     */
+    private function buildVeracityFileId(SubmissionFile $submissionFile): string
+    {
+        $submissionId = (int) ($submissionFile->getData('submissionId') ?? 0);
+        $fileId = (int) ($submissionFile->getData('fileId') ?? $submissionFile->getId() ?? 0);
+        $revision = (int) ($submissionFile->getData('revision') ?? 0);
+        $fileStage = (int) ($submissionFile->getData('fileStage') ?? 0);
+
+        return sprintf('ojs-s%d-f%d-r%d-st%d', $submissionId, $fileId, $revision, $fileStage);
+    }
+
+    /**
+     * Get MIME type for a file
+     *
+     * @param string $filePath
+     * @return string
+     */
+    private function getMimeType(string $filePath): string
+    {
+        $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        
+        $mimeTypes = [
+            'pdf' => 'application/pdf',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'txt' => 'text/plain',
+            'rtf' => 'application/rtf',
+            'odt' => 'application/vnd.oasis.opendocument.text'
+        ];
+
+        return $mimeTypes[$extension] ?? 'application/octet-stream';
+    }
+}

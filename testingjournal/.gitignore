@@ -1,0 +1,17 @@
+.DS_Store
+.swp
+.sandbox
+older
+
+# Local deployment overrides
+docker-compose.override.yml
+volumes/config/pkp.config.local.inc.php
+
+# Runtime volumes - exclude database data, logs, and user uploads
+volumes/db/
+volumes/logs/
+volumes/private/
+volumes/public/
+
+# Keep the config directory tracked
+!volumes/config/

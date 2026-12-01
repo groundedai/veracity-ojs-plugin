@@ -1,0 +1,18 @@
+# Veracity Plugin Locale - English
+# Copyright (c) 2024 Veracity
+# Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
+
+msgid "plugins.generic.veracity.displayName"
+msgstr "Veracity"
+
+msgid "plugins.generic.veracity.description"
+msgstr "Integrates with the Veracity API to perform citation checking on manuscript submissions."
+
+msgid "plugins.generic.veracity.settings.apiKey"
+msgstr "Veracity API Key"
+
+msgid "plugins.generic.veracity.settings.apiKeyDescription"
+msgstr "Enter your Veracity API key. This key is used to authenticate requests to the Veracity citation checking service. Contact support@groundedai.company to obtain an API key."
+
+msgid "plugins.generic.veracity.settings.saved"
+msgstr "Settings saved successfully."
