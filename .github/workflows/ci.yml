@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-lint:
+    name: PHP ${{ matrix.php-version }} lint & package check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.2', '8.3', '8.4']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: curl, xml, phar, zip
+          coverage: none
+
+      - name: Lint plugin PHP files
+        run: |
+          find plugin -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Validate plugin/version.xml and build packages
+        run: |
+          python3 scripts/package-plugin.py --out-dir dist
+
+      - name: Verify archives extract via PHP PharData (OJS upload format)
+        run: |
+          php -r '
+          $archives = glob("dist/veracity-*.{tar.gz,zip}", GLOB_BRACE);
+          if (count($archives) !== 2) {
+              fwrite(STDERR, "Expected 2 archives in dist/, found " . count($archives) . "\n");
+              exit(1);
+          }
+          foreach ($archives as $archive) {
+              $dest = sys_get_temp_dir() . "/ojs_pkg_check_" . md5($archive);
+              if (is_dir($dest)) {
+                  exec("rm -rf " . escapeshellarg($dest));
+              }
+              mkdir($dest, 0777, true);
+              (new PharData($archive))->extractTo($dest, null, true);
+              $versionXml = $dest . "/veracity/version.xml";
+              $pluginPhp  = $dest . "/veracity/VeracityPlugin.php";
+              if (!is_file($versionXml) || !is_file($pluginPhp)) {
+                  fwrite(STDERR, "Invalid OJS archive layout in $archive\n");
+                  exit(1);
+              }
+              echo "Verified $archive OK\n";
+          }
+          '
+
+  hygiene:
+    name: Repository hygiene & sensitive-info guard
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for forbidden files or accidental local overrides
+        run: |
+          set -euo pipefail
+          BAD_FILES=$(git ls-files | grep -E '(\.DS_Store|pkp\.config\.local\.inc\.php|docker-compose\.override\.yml)' || true)
+          if [ -n "$BAD_FILES" ]; then
+            echo "::error::Forbidden local/OS files tracked in git:"
+            echo "$BAD_FILES"
+            exit 1
+          fi
+
+      - name: Check for accidental test webhooks or local hostnames
+        run: |
+          set -euo pipefail
+          if git grep -n -I -E '(webhook\.site/|\bgpu3\b)' -- . ':!.github/workflows/ci.yml'; then
+            echo "::error::Found disallowed local hostname or test webhook URL in tracked files."
+            exit 1
+          fi

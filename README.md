@@ -6,10 +6,10 @@ An Open Journal Systems (OJS) plugin for citation checking with Veracity by Grou
 
 ### Installation
 
-1. Download the plugin from the releases page
+1. Download the plugin package (`veracity-<version>.tar.gz` or `.zip`) from the [Releases](https://github.com/groundedai/veracity-ojs-plugin/releases) page
 2. In your OJS installation, go to Settings > Website > Plugins
 3. Click "Upload a New Plugin"
-4. Upload the plugin ZIP file
+4. Upload the downloaded plugin archive
 5. Enable the Veracity plugin
 
 ### Configuration
@@ -195,6 +195,24 @@ If you modify plugin code but don't see changes:
 
 1. Clear the OJS cache: In OJS admin, go to Administration > Clear Cache
 2. Restart the container: `docker compose restart app`
+
+## Releasing a New Version
+
+GitHub Actions automatically builds, verifies, and publishes OJS plugin packages (`.tar.gz`, `.zip`, and `SHA256SUMS.txt`) whenever a version tag is pushed:
+
+1. Update `<release>` (4-part OJS format, e.g. `1.0.1.0`) and `<date>` in [plugin/version.xml](plugin/version.xml).
+2. Commit and push to `main` (CI automatically runs PHP 8.2–8.4 lint, package checks, and repo hygiene checks).
+3. Tag and push the matching release tag:
+   ```bash
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+
+You can also build packages locally at any time with:
+
+```bash
+python3 scripts/package-plugin.py --out-dir dist
+```
 
 ## Documentation
 

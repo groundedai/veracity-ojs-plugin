@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g. v1.0.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish OJS Plugin Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9]+)?$ ]]; then
+            echo "::error::Invalid release tag '$TAG'. Expected format vX.Y.Z or vX.Y.Z-W."
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, xml, phar, zip
+          coverage: none
+
+      - name: Lint plugin PHP files
+        run: |
+          find plugin -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Build OJS plugin packages
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          python3 scripts/package-plugin.py --version "$TAG" --check-tag --out-dir dist
+
+      - name: Verify archives extract via PHP PharData
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          php -r '
+          $version = getenv("VERSION");
+          foreach (["dist/veracity-$version.tar.gz", "dist/veracity-$version.zip"] as $archive) {
+              $dest = sys_get_temp_dir() . "/ojs_rel_check_" . md5($archive);
+              mkdir($dest, 0777, true);
+              (new PharData($archive))->extractTo($dest, null, true);
+              if (!is_file("$dest/veracity/version.xml") || !is_file("$dest/veracity/VeracityPlugin.php")) {
+                  fwrite(STDERR, "Invalid archive layout: $archive\n");
+                  exit(1);
+              }
+              echo "Verified $archive OK\n";
+          }
+          '
+
+      - name: Publish GitHub Release & upload packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          NOTES=$(printf '%s\n' \
+            "### Installation (OJS Admin UI)" \
+            "1. Download **\`veracity-${VERSION}.tar.gz\`** (recommended for OJS Plugin Upload) or **\`veracity-${VERSION}.zip\`** below." \
+            "2. In OJS, go to **Settings > Website > Plugins > Upload a New Plugin**." \
+            "3. Upload the archive, enable **Veracity** under **Generic Plugins**, and enter your Veracity API key in **Settings**." \
+            "" \
+            "**Requirements:** OJS 3.5+ and PHP 8.2+ with \`curl\`. Checksums are in \`SHA256SUMS.txt\`.")
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "dist/veracity-${VERSION}.tar.gz" \
+              "dist/veracity-${VERSION}.zip" \
+              "dist/SHA256SUMS.txt" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              "dist/veracity-${VERSION}.tar.gz" \
+              "dist/veracity-${VERSION}.zip" \
+              "dist/SHA256SUMS.txt" \
+              --title "Veracity OJS Plugin ${TAG}" \
+              --notes "$NOTES" \
+              --generate-notes \
+              --latest
+          fi

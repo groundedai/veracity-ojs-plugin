@@ -32,6 +32,9 @@ Temporary Items
 .env.*.local
 !testingjournal/.env
 
+# Build outputs
+dist/
+
 # Temporary files
 *.tmp
 *.temp
