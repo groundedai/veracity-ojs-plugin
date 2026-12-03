@@ -18,8 +18,11 @@ import zipfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PLUGIN_DIR = REPO_ROOT / "plugin"
-VERSION_XML = PLUGIN_DIR / "version.xml"
+VERSION_XML = REPO_ROOT / "version.xml"
+
+# Explicit allowlist of runtime plugin files/directories to include in OJS archives
+PLUGIN_ROOT_FILES = ("VeracityPlugin.php", "version.xml", "README.md", "LICENSE")
+PLUGIN_ROOT_DIRS = ("classes", "docs", "locale", "templates")
 
 
 def read_version_xml() -> dict[str, str]:
@@ -34,9 +37,9 @@ def read_version_xml() -> dict[str, str]:
     }
     missing = [k for k, v in fields.items() if not v]
     if missing:
-        sys.exit(f"ERROR: Missing required tags in plugin/version.xml: {', '.join(missing)}")
+        sys.exit(f"ERROR: Missing required tags in version.xml: {', '.join(missing)}")
     if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", fields["release"]):
-        sys.exit(f"ERROR: Invalid OJS 4-part <release> in plugin/version.xml: {fields['release']}")
+        sys.exit(f"ERROR: Invalid OJS 4-part <release> in version.xml: {fields['release']}")
     return fields
 
 
@@ -57,20 +60,31 @@ def check_tag_matches_release(version: str, release: str) -> None:
     if expected != release:
         sys.exit(
             f"ERROR: Tag/version '{version}' (expects OJS release '{expected}') "
-            f"does not match plugin/version.xml <release>{release}</release>"
+            f"does not match version.xml <release>{release}</release>"
         )
 
 
 def collect_plugin_files(app_name: str) -> list[tuple[Path, str]]:
     files: list[tuple[Path, str]] = []
-    for root, dirs, filenames in os.walk(PLUGIN_DIR):
-        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
-        for filename in sorted(filenames):
-            if filename.startswith("."):
-                continue
-            full_path = Path(root) / filename
-            rel_path = full_path.relative_to(PLUGIN_DIR).as_posix()
-            files.append((full_path, f"{app_name}/{rel_path}"))
+
+    for fname in sorted(PLUGIN_ROOT_FILES):
+        fpath = REPO_ROOT / fname
+        if fpath.is_file():
+            files.append((fpath, f"{app_name}/{fname}"))
+
+    for dname in sorted(PLUGIN_ROOT_DIRS):
+        dpath = REPO_ROOT / dname
+        if not dpath.is_dir():
+            continue
+        for root, dirs, filenames in os.walk(dpath):
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            for filename in sorted(filenames):
+                if filename.startswith("."):
+                    continue
+                full_path = Path(root) / filename
+                rel_path = full_path.relative_to(REPO_ROOT).as_posix()
+                files.append((full_path, f"{app_name}/{rel_path}"))
+
     return files
 
 
@@ -125,7 +139,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Package the Veracity OJS plugin for release.")
     parser.add_argument(
         "--version",
-        help="Package version (e.g. 1.0.0 or v1.0.0). Defaults to plugin/version.xml <release>.",
+        help="Package version (e.g. 1.0.0 or v1.0.0). Defaults to version.xml <release>.",
     )
     parser.add_argument(
         "--out-dir",
@@ -135,7 +149,7 @@ def main() -> None:
     parser.add_argument(
         "--check-tag",
         action="store_true",
-        help="Fail if --version does not match plugin/version.xml <release>.",
+        help="Fail if --version does not match version.xml <release>.",
     )
     args = parser.parse_args()
 
