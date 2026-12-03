@@ -35,9 +35,9 @@ jobs:
 
       - name: Lint plugin PHP files
         run: |
-          find plugin -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          find VeracityPlugin.php classes -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Validate plugin/version.xml and build packages
+      - name: Validate version.xml and build packages
         run: |
           python3 scripts/package-plugin.py --out-dir dist
 
