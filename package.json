@@ -1,0 +1,13 @@
+{
+  "name": "veracity-ojs-plugin",
+  "private": true,
+  "license": "GPL-3.0",
+  "scripts": {
+    "dev": "vite build --watch --minify=false",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^6.4.3"
+  }
+}

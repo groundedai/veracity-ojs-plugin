@@ -75,9 +75,9 @@ class ManuscriptHandler
             $sentFileId = $this->buildVeracityFileId($submissionFile);
             $result = $this->sendToVeracityAPI($filePath, $fileName, $apiKey, $submissionId, $sentFileId);
 
-            if ($result) {
-                // Store the Veracity IDs using plugin settings
-                $this->storeVeracityMapping($contextId, $submissionId, $submissionFileId, $result);
+            // Store the outcome (IDs or error) so the workflow panel can show it.
+            $this->storeVeracityMapping($contextId, $submissionId, $submissionFileId, $result + ['file_name' => $fileName]);
+            if (empty($result['error'])) {
                 error_log("Veracity: Successfully submitted file to API - Transaction ID: {$result['transaction_id']}, File ID: {$result['file_id']}, Sent File ID: {$sentFileId}");
             }
         } else {
@@ -103,9 +103,11 @@ class ManuscriptHandler
             'submission_id' => $submissionId,
             'submission_file_id' => $submissionFileId,
             'sent_file_id' => $result['sent_file_id'] ?? null,
-            'transaction_id' => $result['transaction_id'],
-            'file_id' => $result['file_id'],
+            'file_name' => $result['file_name'] ?? null,
+            'transaction_id' => $result['transaction_id'] ?? null,
+            'file_id' => $result['file_id'] ?? null,
             'report_url' => $result['report_url'] ?? null,
+            'error' => $result['error'] ?? null,
             'timestamp' => date('c')
         ]);
         
@@ -175,9 +177,9 @@ class ManuscriptHandler
      * @param string $apiKey
      * @param int $submissionId
      * @param string $sentFileId
-    * @return array|null Response with transaction_id, file_id and optional report_url
+     * @return array transaction_id, file_id and optional report_url, or 'error' on failure
      */
-    private function sendToVeracityAPI(string $filePath, string $fileName, string $apiKey, int $submissionId, string $sentFileId): ?array
+    private function sendToVeracityAPI(string $filePath, string $fileName, string $apiKey, int $submissionId, string $sentFileId): array
     {
         $url = Constants::API_BASE_URL . '/files/process';
 
@@ -216,7 +218,7 @@ class ManuscriptHandler
 
         if ($error) {
             error_log("Veracity: cURL error: {$error}");
-            return null;
+            return ['sent_file_id' => $sentFileId, 'error' => $error];
         }
 
         error_log("Veracity: API response (HTTP {$httpCode}): " . substr($response, 0, 500));
@@ -235,7 +237,9 @@ class ManuscriptHandler
         }
 
         error_log("Veracity: Failed to submit file to API (HTTP {$httpCode})");
-        return null;
+        $data = json_decode((string) $response, true);
+        $detail = is_string($data['detail'] ?? null) ? $data['detail'] : "HTTP {$httpCode}";
+        return ['sent_file_id' => $sentFileId, 'error' => $detail];
     }
 
     /**

@@ -1,0 +1,149 @@
+<?php
+/**
+ * @file classes/Api/CheckController.php
+ *
+ * Copyright (c) 2024 Veracity
+ * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
+ *
+ * @class CheckController
+ * @brief Staff-only API for the GroundedAI check panel in the submission workflow.
+ *
+ * GET api/v1/veracity/{submissionId} returns the latest check for a submission:
+ * {status, fileName, issues, references, reportUrl, error}
+ * where status is one of notRun, processing, completed, failed.
+ */
+
+namespace APP\plugins\generic\veracity\classes\Api;
+
+use APP\core\Application;
+use APP\plugins\generic\veracity\classes\Constants;
+use APP\plugins\generic\veracity\VeracityPlugin;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Route;
+use PKP\core\PKPBaseController;
+use PKP\core\PKPRequest;
+use PKP\security\authorization\ContextAccessPolicy;
+use PKP\security\authorization\SubmissionAccessPolicy;
+use PKP\security\authorization\UserRolesRequiredPolicy;
+use PKP\security\Role;
+
+class CheckController extends PKPBaseController
+{
+    public function __construct(private VeracityPlugin $plugin)
+    {
+    }
+
+    /** @copydoc PKPBaseController::getHandlerPath() */
+    public function getHandlerPath(): string
+    {
+        return 'veracity';
+    }
+
+    /** @copydoc PKPBaseController::getRouteGroupMiddleware() */
+    public function getRouteGroupMiddleware(): array
+    {
+        return [
+            'has.user',
+            'has.context',
+            self::roleAuthorizer([
+                Role::ROLE_ID_SITE_ADMIN,
+                Role::ROLE_ID_MANAGER,
+                Role::ROLE_ID_SUB_EDITOR,
+                Role::ROLE_ID_ASSISTANT,
+            ]),
+        ];
+    }
+
+    /** @copydoc PKPBaseController::getGroupRoutes() */
+    public function getGroupRoutes(): void
+    {
+        Route::get('{submissionId}', $this->get(...))
+            ->name('veracity.check.get')
+            ->whereNumber('submissionId');
+    }
+
+    /** @copydoc PKPBaseController::authorize() */
+    public function authorize(PKPRequest $request, array &$args, array $roleAssignments): bool
+    {
+        $this->addPolicy(new UserRolesRequiredPolicy($request), true);
+        $this->addPolicy(new ContextAccessPolicy($request, $roleAssignments));
+        $this->addPolicy(new SubmissionAccessPolicy($request, $args, $roleAssignments));
+
+        return parent::authorize($request, $args, $roleAssignments);
+    }
+
+    public function get(): JsonResponse
+    {
+        $submission = $this->getAuthorizedContextObject(Application::ASSOC_TYPE_SUBMISSION);
+        $contextId = (int) $submission->getData('contextId');
+        $mapping = json_decode(
+            (string) $this->plugin->getSetting($contextId, Constants::VERACITY_SUBMISSION_MAP_PREFIX . $submission->getId()),
+            true
+        );
+
+        if (!is_array($mapping)) {
+            return response()->json(['status' => 'notRun']);
+        }
+
+        $check = [
+            'status' => 'processing',
+            'fileName' => $mapping['file_name'] ?? $mapping['sent_file_id'] ?? null,
+            'issues' => null,
+            'references' => null,
+            'reportUrl' => null,
+            'error' => $mapping['error'] ?? null,
+        ];
+
+        if ($check['error'] || empty($mapping['transaction_id'])) {
+            return response()->json(['status' => 'failed'] + $check);
+        }
+
+        $apiKey = (string) $this->plugin->getSetting($contextId, Constants::API_KEY);
+        $transaction = $this->apiGet('/status/' . rawurlencode($mapping['transaction_id']), $apiKey)['data'] ?? null;
+
+        if (!$transaction) {
+            return response()->json(['status' => 'failed', 'error' => __('plugins.generic.veracity.check.unreachable')] + $check);
+        }
+
+        if (!empty($transaction['result_id'])) {
+            $summary = $this->apiGet('/results/' . rawurlencode($transaction['result_id']) . '/summary', $apiKey)['data'] ?? [];
+            $reportUrl = $summary['report_url'] ?? $mapping['report_url'] ?? null;
+
+            return response()->json([
+                'status' => 'completed',
+                'issues' => count($summary['alerts'] ?? []),
+                'references' => $summary['reference_count'] ?? null,
+                'reportUrl' => is_string($reportUrl) && preg_match('#^https?://#i', $reportUrl) ? $reportUrl : null,
+            ] + $check);
+        }
+
+        if (preg_match('/fail|error|cancel/i', (string) ($transaction['status'] ?? ''))) {
+            return response()->json(['status' => 'failed', 'error' => __('plugins.generic.veracity.check.failedDefault')] + $check);
+        }
+
+        return response()->json($check);
+    }
+
+    /**
+     * GET a Veracity API path, returning the decoded JSON body or null on failure.
+     */
+    private function apiGet(string $path, string $apiKey): ?array
+    {
+        $ch = curl_init(Constants::API_BASE_URL . $path);
+        curl_setopt_array($ch, [
+            CURLOPT_HTTPHEADER => ['X-Api-Key: ' . $apiKey, 'Accept: application/json'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 15,
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($response === false || $httpCode < 200 || $httpCode >= 300) {
+            error_log("Veracity: GET {$path} failed (HTTP {$httpCode})");
+            return null;
+        }
+
+        return json_decode($response, true) ?: null;
+    }
+}

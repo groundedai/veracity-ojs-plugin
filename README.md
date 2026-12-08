@@ -38,7 +38,7 @@ Then enable **Veracity** under **Settings > Website > Plugins** in OJS.
 1. **Manuscript Upload**: When an author uploads a manuscript file during submission (file stage `2`), the plugin intercepts `SubmissionFile::add`.
 2. **API Submission**: The manuscript is uploaded to `POST https://veracity.groundedai.company/api/v0.1/files/process` using `X-Api-Key` authentication and a deterministic `file_id` (`ojs-s{submission}-f{file}-r{revision}-st{stage}`).
 3. **Mapping Storage**: Transaction IDs, file IDs, and report URLs are saved per journal in `plugin_settings`.
-4. **Editorial Workflow Link**: When a report URL is available, the plugin injects a **Veracity Report** link into the OJS editorial workflow view.
+4. **GroundedAI check panel**: In the submission stage of the workflow, staff (managers, section editors, assistants) see a panel between *Submission Files* and *Pre-Review Discussions* with the run status, the document sent, issues found, references checked, a link to the full report, or the error message. It reads `GET api/v1/veracity/{submissionId}`, which asks the Veracity API server-side so the API key never reaches the browser.
 
 ## Repository Structure
 
@@ -50,6 +50,8 @@ veracity-ojs-plugin/
 │   ├── Constants.php          # API & setting constants
 │   ├── ManuscriptHandler.php  # Submission file upload & Veracity API client
 │   └── Settings/              # Plugin settings UI & form handlers
+├── resources/js/              # Vue source for the workflow panel (built to public/build)
+├── registry/                  # UI locale keys exposed to the Vue panel
 ├── locale/en/locale.po        # English translations
 ├── templates/settings.tpl     # Smarty settings modal template
 ├── docs/COPYING               # GNU GPL v3 license
@@ -73,6 +75,13 @@ GitHub Actions automatically lints, packages, verifies, and publishes `.tar.gz`,
    git tag v1.0.1
    git push origin v1.0.1
    ```
+
+The workflow panel is a Vue component. After changing `resources/js/`, rebuild and commit `public/build/`:
+
+```bash
+npm install
+npm run build
+```
 
 To build packages locally:
 

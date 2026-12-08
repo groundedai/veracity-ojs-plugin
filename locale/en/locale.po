@@ -16,3 +16,36 @@ msgstr "Enter your Veracity API key. This key is used to authenticate requests t
 
 msgid "plugins.generic.veracity.settings.saved"
 msgstr "Settings saved successfully."
+
+msgid "plugins.generic.veracity.check.title"
+msgstr "GroundedAI check"
+
+msgid "plugins.generic.veracity.check.status.notRun"
+msgstr "Not run yet"
+
+msgid "plugins.generic.veracity.check.status.processing"
+msgstr "Processing at GroundedAI"
+
+msgid "plugins.generic.veracity.check.status.completed"
+msgstr "Completed"
+
+msgid "plugins.generic.veracity.check.status.failed"
+msgstr "Failed"
+
+msgid "plugins.generic.veracity.check.documentSent"
+msgstr "Document sent:"
+
+msgid "plugins.generic.veracity.check.issuesFound"
+msgstr "Issues found"
+
+msgid "plugins.generic.veracity.check.referencesChecked"
+msgstr "References checked"
+
+msgid "plugins.generic.veracity.check.viewReport"
+msgstr "View full report"
+
+msgid "plugins.generic.veracity.check.failedDefault"
+msgstr "GroundedAI could not process this document."
+
+msgid "plugins.generic.veracity.check.unreachable"
+msgstr "Could not get the check status from GroundedAI."

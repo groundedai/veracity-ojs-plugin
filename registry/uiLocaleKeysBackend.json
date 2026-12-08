@@ -1,0 +1,11 @@
+[
+  "plugins.generic.veracity.check.documentSent",
+  "plugins.generic.veracity.check.issuesFound",
+  "plugins.generic.veracity.check.referencesChecked",
+  "plugins.generic.veracity.check.status.completed",
+  "plugins.generic.veracity.check.status.failed",
+  "plugins.generic.veracity.check.status.notRun",
+  "plugins.generic.veracity.check.status.processing",
+  "plugins.generic.veracity.check.title",
+  "plugins.generic.veracity.check.viewReport"
+]
