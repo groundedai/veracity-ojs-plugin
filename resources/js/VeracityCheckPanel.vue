@@ -14,6 +14,13 @@
       </p>
 
       <dl v-if="check.status === 'completed'" class="veracityCheck__counts">
+        <div class="veracityCheck__count veracityCheck__count--overall">
+          <dt>{{ t("plugins.generic.veracity.check.overallScore") }}</dt>
+          <dd>
+            {{ check.overallScore ?? "—" }}
+            <span v-if="check.scoreLabel" class="veracityCheck__label">{{ check.scoreLabel }}</span>
+          </dd>
+        </div>
         <div class="veracityCheck__count veracityCheck__count--issues">
           <dt>{{ t("plugins.generic.veracity.check.issuesFound") }}</dt>
           <dd>{{ check.issues }}</dd>
@@ -21,6 +28,15 @@
         <div class="veracityCheck__count">
           <dt>{{ t("plugins.generic.veracity.check.referencesChecked") }}</dt>
           <dd>{{ check.references ?? "—" }}</dd>
+        </div>
+        <div class="veracityCheck__count">
+          <dt>{{ t("plugins.generic.veracity.check.sourcesFound") }}</dt>
+          <dd>
+            {{ check.sourcesFound ?? "—" }}
+            <span v-if="check.sourcesFoundPercentage != null" class="veracityCheck__detail">
+              ({{ check.sourcesFoundPercentage }}%)
+            </span>
+          </dd>
         </div>
       </dl>
 
@@ -54,6 +70,7 @@ fetch();
 
 <style>
 .veracityCheck {
+  container-type: inline-size;
   border: 1px solid #ddd;
   border-radius: 4px;
   background: #fff;
@@ -133,6 +150,30 @@ fetch();
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
+}
+.veracityCheck__count--overall {
+  grid-column: 1 / -1;
+}
+/* Enough room: all tiles on one line. */
+@container (min-width: 48rem) {
+  .veracityCheck__counts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .veracityCheck__count--overall {
+    grid-column: auto;
+  }
+}
+.veracityCheck__label {
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  vertical-align: middle;
+  background: #f3f4f6;
+}
+.veracityCheck__detail {
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 .veracityCheck__count--issues {
   color: #a0450b;

@@ -41,6 +41,12 @@ msgstr "Issues found"
 msgid "plugins.generic.veracity.check.referencesChecked"
 msgstr "References checked"
 
+msgid "plugins.generic.veracity.check.overallScore"
+msgstr "Overall score"
+
+msgid "plugins.generic.veracity.check.sourcesFound"
+msgstr "Sources found"
+
 msgid "plugins.generic.veracity.check.viewReport"
 msgstr "View full report"
 

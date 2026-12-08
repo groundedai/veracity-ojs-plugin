@@ -9,7 +9,8 @@
  * @brief Staff-only API for the GroundedAI check panel in the submission workflow.
  *
  * GET api/v1/veracity/{submissionId} returns the latest check for a submission:
- * {status, fileName, fileUrl, issues, references, reportUrl, error}
+ * {status, fileName, fileUrl, issues, references, overallScore, scoreLabel,
+ *  sourcesFound, sourcesFoundPercentage, reportUrl, error}
  * where status is one of notRun, processing, completed, failed.
  */
 
@@ -93,6 +94,10 @@ class CheckController extends PKPBaseController
             'fileUrl' => $this->fileUrl($submission, $mapping),
             'issues' => null,
             'references' => null,
+            'overallScore' => null,
+            'scoreLabel' => null,
+            'sourcesFound' => null,
+            'sourcesFoundPercentage' => null,
             'reportUrl' => null,
             'error' => $mapping['error'] ?? null,
         ];
@@ -116,6 +121,10 @@ class CheckController extends PKPBaseController
                 'status' => 'completed',
                 'issues' => count($summary['alerts'] ?? []),
                 'references' => $summary['reference_count'] ?? null,
+                'overallScore' => $summary['overall_score'] ?? null,
+                'scoreLabel' => $summary['score_label'] ?? null,
+                'sourcesFound' => $summary['sources_found_count'] ?? null,
+                'sourcesFoundPercentage' => $summary['sources_found_percentage'] ?? null,
                 'reportUrl' => is_string($reportUrl) && preg_match('#^https?://#i', $reportUrl) ? $reportUrl : null,
             ] + $check);
         }
