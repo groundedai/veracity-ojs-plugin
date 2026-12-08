@@ -1,6 +1,7 @@
 [
   "plugins.generic.veracity.check.documentSent",
   "plugins.generic.veracity.check.issuesFound",
+  "plugins.generic.veracity.check.opensInNewTab",
   "plugins.generic.veracity.check.referencesChecked",
   "plugins.generic.veracity.check.status.completed",
   "plugins.generic.veracity.check.status.failed",

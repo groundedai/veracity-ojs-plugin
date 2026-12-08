@@ -8,7 +8,9 @@
       </p>
 
       <p v-if="check.fileName" class="veracityCheck__document">
-        {{ t("plugins.generic.veracity.check.documentSent") }} {{ check.fileName }}
+        {{ t("plugins.generic.veracity.check.documentSent") }}
+        <a v-if="check.fileUrl" :href="check.fileUrl">{{ check.fileName }}</a>
+        <template v-else>{{ check.fileName }}</template>
       </p>
 
       <dl v-if="check.status === 'completed'" class="veracityCheck__counts">
@@ -24,8 +26,18 @@
 
       <p v-if="check.error" class="veracityCheck__error">{{ check.error }}</p>
 
-      <a v-if="check.reportUrl" :href="check.reportUrl" target="_blank" rel="noopener noreferrer">
+      <a
+        v-if="check.reportUrl"
+        class="veracityCheck__report"
+        :href="check.reportUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         {{ t("plugins.generic.veracity.check.viewReport") }}
+        <span class="veracityCheck__srOnly">{{ t("plugins.generic.veracity.check.opensInNewTab") }}</span>
+        <svg class="veracityCheck__externalIcon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
       </a>
     </div>
   </section>
@@ -132,5 +144,27 @@ fetch();
   border-radius: 4px;
   color: #b3261e;
   background: #fdecea;
+}
+.veracityCheck__report {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  align-self: flex-end;
+}
+.veracityCheck__externalIcon {
+  width: 0.875em;
+  height: 0.875em;
+  flex-shrink: 0;
+}
+.veracityCheck__srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 </style>

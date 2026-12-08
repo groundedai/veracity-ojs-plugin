@@ -44,6 +44,9 @@ msgstr "References checked"
 msgid "plugins.generic.veracity.check.viewReport"
 msgstr "View full report"
 
+msgid "plugins.generic.veracity.check.opensInNewTab"
+msgstr "(opens in a new tab)"
+
 msgid "plugins.generic.veracity.check.failedDefault"
 msgstr "GroundedAI could not process this document."
 
