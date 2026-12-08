@@ -9,13 +9,14 @@
  * @brief Staff-only API for the GroundedAI check panel in the submission workflow.
  *
  * GET api/v1/veracity/{submissionId} returns the latest check for a submission:
- * {status, fileName, issues, references, reportUrl, error}
+ * {status, fileName, fileUrl, issues, references, reportUrl, error}
  * where status is one of notRun, processing, completed, failed.
  */
 
 namespace APP\plugins\generic\veracity\classes\Api;
 
 use APP\core\Application;
+use APP\facades\Repo;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +27,7 @@ use PKP\security\authorization\ContextAccessPolicy;
 use PKP\security\authorization\SubmissionAccessPolicy;
 use PKP\security\authorization\UserRolesRequiredPolicy;
 use PKP\security\Role;
+use PKP\submission\PKPSubmission;
 
 class CheckController extends PKPBaseController
 {
@@ -88,6 +90,7 @@ class CheckController extends PKPBaseController
         $check = [
             'status' => 'processing',
             'fileName' => $mapping['file_name'] ?? $mapping['sent_file_id'] ?? null,
+            'fileUrl' => $this->fileUrl($submission, $mapping),
             'issues' => null,
             'references' => null,
             'reportUrl' => null,
@@ -122,6 +125,40 @@ class CheckController extends PKPBaseController
         }
 
         return response()->json($check);
+    }
+
+    /**
+     * Download URL for the manuscript file that was sent to Veracity, or null if
+     * that file no longer belongs to the submission.
+     */
+    private function fileUrl(PKPSubmission $submission, array $mapping): ?string
+    {
+        $submissionFileId = (int) ($mapping['submission_file_id'] ?? 0);
+        $submissionFile = $submissionFileId ? Repo::submissionFile()->get($submissionFileId, $submission->getId()) : null;
+        if (!$submissionFile) {
+            return null;
+        }
+
+        $params = [
+            'submissionFileId' => $submissionFile->getId(),
+            'submissionId' => $submission->getId(),
+            'stageId' => Repo::submissionFile()->getWorkflowStageId($submissionFile),
+        ];
+        // Point at the exact revision that was sent, when it was recorded.
+        if (!empty($mapping['ojs_file_id'])) {
+            $params['fileId'] = (int) $mapping['ojs_file_id'];
+        }
+
+        $request = $this->getRequest();
+        return $request->getDispatcher()->url(
+            $request,
+            Application::ROUTE_COMPONENT,
+            $request->getContext()->getPath(),
+            'api.file.FileApiHandler',
+            'downloadFile',
+            null,
+            $params
+        );
     }
 
     /**

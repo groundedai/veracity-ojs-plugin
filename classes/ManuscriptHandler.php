@@ -76,7 +76,7 @@ class ManuscriptHandler
             $result = $this->sendToVeracityAPI($filePath, $fileName, $apiKey, $submissionId, $sentFileId);
 
             // Store the outcome (IDs or error) so the workflow panel can show it.
-            $this->storeVeracityMapping($contextId, $submissionId, $submissionFileId, $result + ['file_name' => $fileName]);
+            $this->storeVeracityMapping($contextId, $submissionId, $submissionFileId, $result + ['file_name' => $fileName, 'ojs_file_id' => $fileId]);
             if (empty($result['error'])) {
                 error_log("Veracity: Successfully submitted file to API - Transaction ID: {$result['transaction_id']}, File ID: {$result['file_id']}, Sent File ID: {$sentFileId}");
             }
@@ -104,6 +104,7 @@ class ManuscriptHandler
             'submission_file_id' => $submissionFileId,
             'sent_file_id' => $result['sent_file_id'] ?? null,
             'file_name' => $result['file_name'] ?? null,
+            'ojs_file_id' => $result['ojs_file_id'] ?? null,
             'transaction_id' => $result['transaction_id'] ?? null,
             'file_id' => $result['file_id'] ?? null,
             'report_url' => $result['report_url'] ?? null,
