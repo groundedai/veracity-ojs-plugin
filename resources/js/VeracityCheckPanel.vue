@@ -14,7 +14,7 @@
       </p>
 
       <dl v-if="check.status === 'completed'" class="veracityCheck__counts">
-        <div class="veracityCheck__count veracityCheck__count--overall">
+        <div class="veracityCheck__count">
           <dt>{{ t("plugins.generic.veracity.check.overallScore") }}</dt>
           <dd>
             {{ check.overallScore ?? "—" }}

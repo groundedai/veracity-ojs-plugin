@@ -68,7 +68,7 @@
 }
 .veracityCheck__counts {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: 1fr;
   gap: var(--spacing-2);
   margin: 0;
 }
@@ -86,16 +86,15 @@
   color: var(--text-color-heading);
   font: var(--font-2xl-bold);
 }
-.veracityCheck__count--overall {
-  grid-column: 1 / -1;
+/* Tiles fold: one per line, then pairs (score + issues, references + sources), then all on one line. */
+@container (min-width: 24rem) {
+  .veracityCheck__counts {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
-/* Enough room: all tiles on one line. */
 @container (min-width: 48rem) {
   .veracityCheck__counts {
     grid-template-columns: repeat(4, 1fr);
-  }
-  .veracityCheck__count--overall {
-    grid-column: auto;
   }
 }
 .veracityCheck__label {
