@@ -26,28 +26,18 @@ Temporary Items
 # Logs
 *.log
 
-# Environment files (keep testingjournal/.env dev defaults tracked)
+# Environment files
 .env
 .env.local
 .env.*.local
-!testingjournal/.env
 
-# Build outputs
+# Build & cache outputs
 dist/
+cache/
+*.cache
 
-# Temporary files
+# Temporary & backup files
 *.tmp
 *.temp
 *.bak
 *.backup
-
-# testingjournal - runtime volumes
-testingjournal/volumes/db/
-testingjournal/volumes/logs/
-testingjournal/volumes/private/
-testingjournal/volumes/public/
-
-# Keep testingjournal config tracked (except local deployment overrides)
-!testingjournal/volumes/config/
-testingjournal/volumes/config/pkp.config.local.inc.php
-testingjournal/docker-compose.override.yml
