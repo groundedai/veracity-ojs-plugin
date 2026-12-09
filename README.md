@@ -42,7 +42,7 @@ The trigger mode is set to Automatic when the plugin is first enabled for a jour
 
 1. **Manuscript Upload**: When an author uploads a manuscript file during submission (file stage `2`), the plugin intercepts `SubmissionFile::add`. In Manual trigger mode it stops here.
 2. **Manual Run**: In Manual trigger mode, staff click **Run check** in the Veracity Check panel. This calls `POST api/v1/veracity/{submissionId}`, which sends the submission's most recently updated manuscript file in the same way as an upload.
-3. **API Submission**: The manuscript is uploaded to `POST https://veracity.groundedai.company/api/v0.1/files/process` using `X-Api-Key` authentication and a deterministic `file_id` (`ojs-s{submission}-f{file}-r{revision}-st{stage}`).
+3. **API Submission**: The manuscript is uploaded to `POST https://veracity.groundedai.company/api/v0.1/files/process` using `X-Api-Key` authentication, a deterministic `file_id` (`ojs-s{submission}-f{file}-r{revision}-st{stage}`), and comma-separated submission contributors in `document_authors` when set.
 4. **Mapping Storage**: Transaction IDs, file IDs, and report URLs are saved per journal in `plugin_settings`.
 5. **Veracity Check panel**: In the submission stage of the workflow, staff (managers, section editors, assistants) see a panel between *Submission Files* and *Pre-Review Discussions* with the run status, a link to the document sent, the overall score, issues found, references checked, sources found, a link to the full report, or the error message. It reads `GET api/v1/veracity/{submissionId}`, which asks the Veracity API server-side so the API key never reaches the browser.
 
