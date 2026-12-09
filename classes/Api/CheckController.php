@@ -159,7 +159,7 @@ class CheckController extends PKPBaseController
         if (!$submissionFile) {
             return response()->json(
                 ['error' => __('plugins.generic.veracity.check.noManuscript')],
-                Response::HTTP_NOT_FOUND
+                Response::HTTP_BAD_REQUEST
             );
         }
 

@@ -114,6 +114,9 @@ class VeracityPlugin extends GenericPlugin
     /**
      * Load the GroundedAI check panel (Vue) on backend pages.
      *
+     * The journal's trigger mode is written to the page as window.veracity.triggerMode,
+     * so the panel knows whether to offer the Run check button.
+     *
      * @param string $hookName
      * @param array $args
      */
@@ -123,6 +126,18 @@ class VeracityPlugin extends GenericPlugin
         $templateMgr = $args[0];
         $request = Application::get()->getRequest();
         $buildUrl = "{$request->getBaseUrl()}/{$this->getPluginPath()}/public/build";
+        $triggerMode = TriggerMode::fromSetting(
+            $this->getSetting($request->getContext()?->getId() ?? 0, Constants::TRIGGER_MODE)
+        );
+
+        $templateMgr->addJavaScript(
+            'veracitySettings',
+            'window.veracity = ' . json_encode(['triggerMode' => $triggerMode->value]) . ';',
+            [
+                'contexts' => ['backend'],
+                'inline' => true,
+            ]
+        );
 
         $templateMgr->addJavaScript('veracityCheckPanel', "{$buildUrl}/build.iife.js", [
             'contexts' => ['backend'],

@@ -4,6 +4,7 @@
   "plugins.generic.veracity.check.opensInNewTab",
   "plugins.generic.veracity.check.overallScore",
   "plugins.generic.veracity.check.referencesChecked",
+  "plugins.generic.veracity.check.run",
   "plugins.generic.veracity.check.sourcesFound",
   "plugins.generic.veracity.check.status.completed",
   "plugins.generic.veracity.check.status.failed",
