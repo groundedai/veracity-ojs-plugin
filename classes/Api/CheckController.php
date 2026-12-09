@@ -6,7 +6,7 @@
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class CheckController
- * @brief Staff-only API for the GroundedAI check panel in the submission workflow.
+ * @brief Staff-only API for the Veracity Check panel in the submission workflow.
  *
  * GET api/v1/veracity/{submissionId} returns the latest check for a submission:
  * {status, fileName, fileUrl, issues, references, overallScore, scoreLabel,

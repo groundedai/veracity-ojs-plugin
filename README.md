@@ -33,7 +33,7 @@ Then enable **Veracity** under **Settings > Website > Plugins** in OJS.
 2. Enter your **Veracity API Key**.
 3. Choose a **Trigger mode**:
    - **Automatic** (default): each manuscript is sent to Veracity as soon as it is uploaded.
-   - **Manual**: nothing is sent on upload. Staff start the check with the **Run check** button in the GroundedAI check panel.
+   - **Manual**: nothing is sent on upload. Staff start the check with the **Run check** button in the Veracity Check panel.
 4. Click **Save**.
 
 The trigger mode is set to Automatic when the plugin is first enabled for a journal, and is kept if the plugin is disabled and enabled again.
@@ -41,10 +41,10 @@ The trigger mode is set to Automatic when the plugin is first enabled for a jour
 ## How It Works
 
 1. **Manuscript Upload**: When an author uploads a manuscript file during submission (file stage `2`), the plugin intercepts `SubmissionFile::add`. In Manual trigger mode it stops here.
-2. **Manual Run**: In Manual trigger mode, staff click **Run check** in the GroundedAI check panel. This calls `POST api/v1/veracity/{submissionId}`, which sends the submission's most recently updated manuscript file in the same way as an upload.
+2. **Manual Run**: In Manual trigger mode, staff click **Run check** in the Veracity Check panel. This calls `POST api/v1/veracity/{submissionId}`, which sends the submission's most recently updated manuscript file in the same way as an upload.
 3. **API Submission**: The manuscript is uploaded to `POST https://veracity.groundedai.company/api/v0.1/files/process` using `X-Api-Key` authentication and a deterministic `file_id` (`ojs-s{submission}-f{file}-r{revision}-st{stage}`).
 4. **Mapping Storage**: Transaction IDs, file IDs, and report URLs are saved per journal in `plugin_settings`.
-5. **GroundedAI check panel**: In the submission stage of the workflow, staff (managers, section editors, assistants) see a panel between *Submission Files* and *Pre-Review Discussions* with the run status, a link to the document sent, the overall score, issues found, references checked, sources found, a link to the full report, or the error message. It reads `GET api/v1/veracity/{submissionId}`, which asks the Veracity API server-side so the API key never reaches the browser.
+5. **Veracity Check panel**: In the submission stage of the workflow, staff (managers, section editors, assistants) see a panel between *Submission Files* and *Pre-Review Discussions* with the run status, a link to the document sent, the overall score, issues found, references checked, sources found, a link to the full report, or the error message. It reads `GET api/v1/veracity/{submissionId}`, which asks the Veracity API server-side so the API key never reaches the browser.
 
 ## Repository Structure
 

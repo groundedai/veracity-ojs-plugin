@@ -37,7 +37,7 @@ class VeracityPlugin extends GenericPlugin
             $manuscriptHandler = new ManuscriptHandler($this);
             Hook::add('SubmissionFile::add', $manuscriptHandler->onSubmissionFileAdd(...));
 
-            // GroundedAI check panel in the submission workflow (staff only).
+            // Veracity Check panel in the submission workflow (staff only).
             Hook::add('TemplateManager::display', $this->addCheckPanel(...));
             Hook::add('APIHandler::endpoints::plugin', function (string $hookName, APIRouter $apiRouter): bool {
                 $apiRouter->registerPluginApiControllers([new CheckController($this)]);
@@ -112,7 +112,7 @@ class VeracityPlugin extends GenericPlugin
     }
 
     /**
-     * Load the GroundedAI check panel (Vue) on backend pages.
+     * Load the Veracity Check panel (Vue) on backend pages.
      *
      * The journal's trigger mode is written to the page as window.veracity.triggerMode,
      * so the panel knows whether to offer the Run check button.
