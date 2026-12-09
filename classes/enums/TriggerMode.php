@@ -2,7 +2,7 @@
 /**
  * @file classes/enums/TriggerMode.php
  *
- * Copyright (c) 2024 Veracity
+ * Copyright (c) 2026 Veracity
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @enum TriggerMode

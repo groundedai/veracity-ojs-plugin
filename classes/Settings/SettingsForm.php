@@ -2,7 +2,7 @@
 /**
  * @file classes/Settings/SettingsForm.php
  *
- * Copyright (c) 2024 Veracity
+ * Copyright (c) 2026 Veracity
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class SettingsForm
@@ -12,6 +12,7 @@
 namespace APP\plugins\generic\veracity\classes\Settings;
 
 use APP\plugins\generic\veracity\classes\Constants;
+use APP\plugins\generic\veracity\classes\enums\TriggerMode;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use APP\template\TemplateManager;
 use PKP\form\Form;
@@ -49,6 +50,12 @@ class SettingsForm extends Form
             Constants::API_KEY,
             $this->plugin->getSetting($this->contextId, Constants::API_KEY)
         );
+        $this->setData(
+            Constants::TRIGGER_MODE,
+            TriggerMode::fromSetting(
+                $this->plugin->getSetting($this->contextId, Constants::TRIGGER_MODE)
+            )->value
+        );
     }
 
     /**
@@ -56,7 +63,7 @@ class SettingsForm extends Form
      */
     public function readInputData(): void
     {
-        $this->readUserVars([Constants::API_KEY]);
+        $this->readUserVars([Constants::API_KEY, Constants::TRIGGER_MODE]);
     }
 
     /**
@@ -65,7 +72,11 @@ class SettingsForm extends Form
     public function fetch($request, $template = null, $display = false): string
     {
         $templateMgr = TemplateManager::getManager($request);
-        $templateMgr->assign('pluginName', $this->plugin->getName());
+        $templateMgr->assign([
+            'pluginName' => $this->plugin->getName(),
+            'triggerModeAutomatic' => TriggerMode::AUTOMATIC->value,
+            'triggerModeManual' => TriggerMode::MANUAL->value,
+        ]);
 
         return parent::fetch($request, $template, $display);
     }
@@ -80,7 +91,13 @@ class SettingsForm extends Form
             Constants::API_KEY,
             $this->getData(Constants::API_KEY)
         );
-        
+
+        $this->plugin->updateSetting(
+            $this->contextId,
+            Constants::TRIGGER_MODE,
+            TriggerMode::fromSetting($this->getData(Constants::TRIGGER_MODE))->value
+        );
+
         return parent::execute(...$functionArgs);
     }
 }
