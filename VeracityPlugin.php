@@ -2,7 +2,7 @@
 /**
  * @file VeracityPlugin.php
  *
- * Copyright (c) 2024 Veracity
+ * Copyright (c) 2026 Veracity
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class VeracityPlugin
@@ -14,6 +14,8 @@ namespace APP\plugins\generic\veracity;
 use APP\core\Application;
 use APP\core\Request;
 use APP\plugins\generic\veracity\classes\Api\CheckController;
+use APP\plugins\generic\veracity\classes\Constants;
+use APP\plugins\generic\veracity\classes\enums\TriggerMode;
 use APP\plugins\generic\veracity\classes\ManuscriptHandler;
 use APP\plugins\generic\veracity\classes\Settings\Actions;
 use APP\plugins\generic\veracity\classes\Settings\Manage;
@@ -44,6 +46,22 @@ class VeracityPlugin extends GenericPlugin
         }
 
         return $success;
+    }
+
+    /**
+     * @copydoc LazyLoadPlugin::setEnabled()
+     *
+     * Store the default settings the first time the plugin is enabled for a context,
+     * leaving any value the context has already chosen untouched.
+     */
+    public function setEnabled($enabled): void
+    {
+        parent::setEnabled($enabled);
+
+        $contextId = $this->getCurrentContextId();
+        if ($enabled && $this->getSetting($contextId, Constants::TRIGGER_MODE) === null) {
+            $this->updateSetting($contextId, Constants::TRIGGER_MODE, TriggerMode::AUTOMATIC->value);
+        }
     }
 
     /**
