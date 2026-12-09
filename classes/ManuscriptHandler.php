@@ -2,7 +2,7 @@
 /**
  * @file classes/ManuscriptHandler.php
  *
- * Copyright (c) 2024 Veracity
+ * Copyright (c) 2026 Veracity
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class ManuscriptHandler
@@ -13,8 +13,10 @@ namespace APP\plugins\generic\veracity\classes;
 
 use APP\core\Application;
 use APP\plugins\generic\veracity\classes\Constants;
+use APP\plugins\generic\veracity\classes\enums\TriggerMode;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use PKP\submissionFile\SubmissionFile;
+use RuntimeException;
 
 class ManuscriptHandler
 {
@@ -28,63 +30,88 @@ class ManuscriptHandler
     }
 
     /**
-     * Handle submission file add event
+     * Handle the SubmissionFile::add hook and send new manuscripts to Veracity.
+     *
+     * Steps, in order; any failed check stops processing:
+     *  - Only SubmissionFile objects are processed.
+     *  - Only manuscript submissions are processed.
+     *  - In Manual trigger mode nothing is sent: staff start the check from the submission page instead.
+     *  - The Veracity API key must be configured.
+     *  - The file must exist on disk.
+     *  - The file is sent to the Veracity API, and the outcome (IDs or error) is stored so the workflow panel can show it.
      *
      * @param string $hookName
-     * @param array $args
-     * @return bool
+     * @param array $args [SubmissionFile $submissionFile, ...]
+     * @return bool Always false, so other hooks keep running
      */
     public function onSubmissionFileAdd(string $hookName, array $args): bool
     {
         $submissionFile = $args[0];
 
-        // Only process SubmissionFile objects
         if (!($submissionFile instanceof SubmissionFile)) {
             return false;
         }
 
-        // Filter by file stage - only process manuscript submissions (stage 2)
         $fileStage = $submissionFile->getData('fileStage');
         if ($fileStage !== Constants::MANUSCRIPT_FILE_STAGE) {
             error_log("Veracity: Skipping file - not a manuscript submission (stage: {$fileStage})");
             return false;
         }
 
-        // Get file information
-        $fileId = $submissionFile->getData('fileId');
-        $submissionId = $submissionFile->getData('submissionId');
-        $fileName = $submissionFile->getLocalizedData('name');
-
-        error_log("Veracity: Processing manuscript file - Submission ID: {$submissionId}, File ID: {$fileId}, Name: {$fileName}");
-
-        // Check if API key is configured
         $contextId = Application::get()->getRequest()->getContext()?->getId() ?? 0;
-        $apiKey = $this->plugin->getSetting($contextId, Constants::API_KEY);
 
-        if (empty($apiKey)) {
-            error_log("Veracity: API key not configured - skipping file processing");
+        if (TriggerMode::fromSetting($this->plugin->getSetting($contextId, Constants::TRIGGER_MODE)) === TriggerMode::MANUAL) {
             return false;
         }
 
-        // Get the file path
-        $filePath = $this->getFilePath($submissionFile);
-
-        if ($filePath && file_exists($filePath)) {
-            // Send file to Veracity API
-            $submissionFileId = $submissionFile->getId();
-            $sentFileId = $this->buildVeracityFileId($submissionFile);
-            $result = $this->sendToVeracityAPI($filePath, $fileName, $apiKey, $submissionId, $sentFileId);
-
-            // Store the outcome (IDs or error) so the workflow panel can show it.
-            $this->storeVeracityMapping($contextId, $submissionId, $submissionFileId, $result + ['file_name' => $fileName, 'ojs_file_id' => $fileId]);
-            if (empty($result['error'])) {
-                error_log("Veracity: Successfully submitted file to API - Transaction ID: {$result['transaction_id']}, File ID: {$result['file_id']}, Sent File ID: {$sentFileId}");
-            }
-        } else {
-            error_log("Veracity: File not found at path: {$filePath}");
+        try {
+            $this->sendToVeracity($submissionFile, $contextId);
+        } catch (RuntimeException $e) {
+            error_log("Veracity: {$e->getMessage()}");
         }
 
         return false;
+    }
+
+    /**
+     * Send a manuscript file to the Veracity API and store the outcome.
+     *
+     * Used by both the upload hook (Automatic mode) and the manual run endpoint.
+     * The outcome (IDs or error) is stored per file and as the submission's latest
+     * check, so the workflow panel can show it. The file name and OJS file ID are
+     * added to the API response, as the panel needs them and the API does not return them.
+     *
+     * @param SubmissionFile $submissionFile
+     * @param int $contextId
+     * @return array The stored result: transaction_id, file_id and report_url, or error,
+     *               plus file_name and ojs_file_id
+     * @throws RuntimeException When nothing could be sent: no API key, or the file is missing on disk
+     */
+    public function sendToVeracity(SubmissionFile $submissionFile, int $contextId): array
+    {
+        $apiKey = $this->plugin->getSetting($contextId, Constants::API_KEY);
+        if (empty($apiKey)) {
+            throw new RuntimeException(__('plugins.generic.veracity.check.apiKeyMissing'));
+        }
+
+        $filePath = $this->getFilePath($submissionFile);
+        if (!$filePath || !file_exists($filePath)) {
+            throw new RuntimeException(__('plugins.generic.veracity.check.fileMissing'));
+        }
+
+        $submissionId = (int) $submissionFile->getData('submissionId');
+        $fileName = $submissionFile->getLocalizedData('name');
+
+        $apiResult = $this->sendToVeracityAPI($filePath, $fileName, $apiKey, $submissionId, $this->buildVeracityFileId($submissionFile));
+
+        $result = array_merge($apiResult, [
+            'file_name' => $fileName,
+            'ojs_file_id' => $submissionFile->getData('fileId'),
+        ]);
+
+        $this->storeVeracityMapping($contextId, $submissionId, $submissionFile->getId(), $result);
+
+        return $result;
     }
 
     /**

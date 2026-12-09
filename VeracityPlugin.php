@@ -2,7 +2,7 @@
 /**
  * @file VeracityPlugin.php
  *
- * Copyright (c) 2024 Veracity
+ * Copyright (c) 2026 Veracity
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class VeracityPlugin
@@ -14,6 +14,8 @@ namespace APP\plugins\generic\veracity;
 use APP\core\Application;
 use APP\core\Request;
 use APP\plugins\generic\veracity\classes\Api\CheckController;
+use APP\plugins\generic\veracity\classes\Constants;
+use APP\plugins\generic\veracity\classes\enums\TriggerMode;
 use APP\plugins\generic\veracity\classes\ManuscriptHandler;
 use APP\plugins\generic\veracity\classes\Settings\Actions;
 use APP\plugins\generic\veracity\classes\Settings\Manage;
@@ -35,7 +37,7 @@ class VeracityPlugin extends GenericPlugin
             $manuscriptHandler = new ManuscriptHandler($this);
             Hook::add('SubmissionFile::add', $manuscriptHandler->onSubmissionFileAdd(...));
 
-            // GroundedAI check panel in the submission workflow (staff only).
+            // Veracity Check panel in the submission workflow (staff only).
             Hook::add('TemplateManager::display', $this->addCheckPanel(...));
             Hook::add('APIHandler::endpoints::plugin', function (string $hookName, APIRouter $apiRouter): bool {
                 $apiRouter->registerPluginApiControllers([new CheckController($this)]);
@@ -44,6 +46,22 @@ class VeracityPlugin extends GenericPlugin
         }
 
         return $success;
+    }
+
+    /**
+     * @copydoc LazyLoadPlugin::setEnabled()
+     *
+     * Store the default settings the first time the plugin is enabled for a context,
+     * leaving any value the context has already chosen untouched.
+     */
+    public function setEnabled($enabled): void
+    {
+        parent::setEnabled($enabled);
+
+        $contextId = $this->getCurrentContextId();
+        if ($enabled && $this->getSetting($contextId, Constants::TRIGGER_MODE) === null) {
+            $this->updateSetting($contextId, Constants::TRIGGER_MODE, TriggerMode::AUTOMATIC->value);
+        }
     }
 
     /**
@@ -94,7 +112,10 @@ class VeracityPlugin extends GenericPlugin
     }
 
     /**
-     * Load the GroundedAI check panel (Vue) on backend pages.
+     * Load the Veracity Check panel (Vue) on backend pages.
+     *
+     * The journal's trigger mode is written to the page as window.veracity.triggerMode,
+     * so the panel knows whether to offer the Run check button.
      *
      * @param string $hookName
      * @param array $args
@@ -105,6 +126,18 @@ class VeracityPlugin extends GenericPlugin
         $templateMgr = $args[0];
         $request = Application::get()->getRequest();
         $buildUrl = "{$request->getBaseUrl()}/{$this->getPluginPath()}/public/build";
+        $triggerMode = TriggerMode::fromSetting(
+            $this->getSetting($request->getContext()?->getId() ?? 0, Constants::TRIGGER_MODE)
+        );
+
+        $templateMgr->addJavaScript(
+            'veracitySettings',
+            'window.veracity = ' . json_encode(['triggerMode' => $triggerMode->value]) . ';',
+            [
+                'contexts' => ['backend'],
+                'inline' => true,
+            ]
+        );
 
         $templateMgr->addJavaScript('veracityCheckPanel', "{$buildUrl}/build.iife.js", [
             'contexts' => ['backend'],

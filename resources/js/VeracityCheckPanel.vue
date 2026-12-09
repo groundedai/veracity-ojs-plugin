@@ -1,11 +1,29 @@
 <template>
   <section class="veracityCheck">
-    <h2 class="veracityCheck__title">{{ t("plugins.generic.veracity.check.title") }}</h2>
+    <header class="veracityCheck__header">
+      <h2 class="veracityCheck__title">
+        <img
+          class="veracityCheck__logo"
+          src="https://groundedai.company/veracity/logo_1.svg"
+          alt=""
+          aria-hidden="true"
+        />
+        {{ t("plugins.generic.veracity.check.title") }}
+      </h2>
+      <div v-if="triggerMode === TriggerMode.MANUAL && check?.status === 'notRun'" class="veracityCheck__run">
+        <Spinner v-if="isRunning" />
+        <PkpButton is-primary :is-disabled="isRunning" @click="runCheck">
+          {{ t("plugins.generic.veracity.check.run") }}
+        </PkpButton>
+      </div>
+    </header>
     <div v-if="check" class="veracityCheck__body">
       <p :class="`veracityCheck__status veracityCheck__status--${check.status}`">
         <span class="veracityCheck__light" aria-hidden="true" />
         {{ t(`plugins.generic.veracity.check.status.${check.status}`) }}
       </p>
+
+      <p v-if="runError?.error" class="veracityCheck__error">{{ runError.error }}</p>
 
       <p v-if="check.fileName" class="veracityCheck__document">
         {{ t("plugins.generic.veracity.check.documentSent") }}
@@ -61,11 +79,29 @@
 
 <script setup>
 import "../css/VeracityCheckPanel.css";
+import { TriggerMode } from "./enums/TriggerMode.js";
 
-const props = defineProps({ submissionId: { type: Number, required: true } });
+const props = defineProps({
+  submissionId: { type: Number, required: true },
+  triggerMode: { type: String, required: true },
+});
 
 const { t } = pkp.modules.useLocalize.useLocalize();
 const { apiUrl } = pkp.modules.useUrl.useUrl(`veracity/${props.submissionId}`);
 const { data: check, fetch } = pkp.modules.useFetch.useFetch(apiUrl);
+const {
+  data: runResult,
+  validationError: runError,
+  isLoading: isRunning,
+  fetch: run,
+} = pkp.modules.useFetch.useFetch(apiUrl, { method: "POST", expectValidationError: true });
+
+async function runCheck() {
+  await run();
+  if (runResult.value) {
+    check.value = runResult.value;
+  }
+}
+
 fetch();
 </script>

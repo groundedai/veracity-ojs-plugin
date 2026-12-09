@@ -24,7 +24,10 @@ pkp.registry.storeExtend("workflow", (piniaContext) => {
 
     return [
       ...items.slice(0, index + 1),
-      { component: "VeracityCheckPanel", props: { submissionId: args.submission.id } },
+      {
+        component: "VeracityCheckPanel",
+        props: { submissionId: args.submission.id, triggerMode: window.veracity.triggerMode },
+      },
       ...items.slice(index + 1),
     ];
   });

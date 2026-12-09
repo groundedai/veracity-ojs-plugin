@@ -2,16 +2,19 @@
 /**
  * @file classes/Api/CheckController.php
  *
- * Copyright (c) 2024 Veracity
+ * Copyright (c) 2026 Veracity
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class CheckController
- * @brief Staff-only API for the GroundedAI check panel in the submission workflow.
+ * @brief Staff-only API for the Veracity Check panel in the submission workflow.
  *
  * GET api/v1/veracity/{submissionId} returns the latest check for a submission:
  * {status, fileName, fileUrl, issues, references, overallScore, scoreLabel,
  *  sourcesFound, sourcesFoundPercentage, reportUrl, error}
  * where status is one of notRun, processing, completed, failed.
+ *
+ * POST api/v1/veracity/{submissionId} sends the submission's latest manuscript
+ * file to Veracity, then returns the same response as GET.
  */
 
 namespace APP\plugins\generic\veracity\classes\Api;
@@ -19,8 +22,10 @@ namespace APP\plugins\generic\veracity\classes\Api;
 use APP\core\Application;
 use APP\facades\Repo;
 use APP\plugins\generic\veracity\classes\Constants;
+use APP\plugins\generic\veracity\classes\ManuscriptHandler;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use PKP\core\PKPBaseController;
 use PKP\core\PKPRequest;
@@ -29,6 +34,8 @@ use PKP\security\authorization\SubmissionAccessPolicy;
 use PKP\security\authorization\UserRolesRequiredPolicy;
 use PKP\security\Role;
 use PKP\submission\PKPSubmission;
+use PKP\submissionFile\SubmissionFile;
+use RuntimeException;
 
 class CheckController extends PKPBaseController
 {
@@ -62,6 +69,10 @@ class CheckController extends PKPBaseController
     {
         Route::get('{submissionId}', $this->get(...))
             ->name('veracity.check.get')
+            ->whereNumber('submissionId');
+
+        Route::post('{submissionId}', $this->run(...))
+            ->name('veracity.check.run')
             ->whereNumber('submissionId');
     }
 
@@ -134,6 +145,45 @@ class CheckController extends PKPBaseController
         }
 
         return response()->json($check);
+    }
+
+    /**
+     * Send the submission's latest manuscript file to Veracity, using the same code
+     * and storage as the upload hook, then return the check as GET does.
+     */
+    public function run(): JsonResponse
+    {
+        $submission = $this->getAuthorizedContextObject(Application::ASSOC_TYPE_SUBMISSION);
+        $submissionFile = $this->latestManuscriptFile($submission);
+
+        if (!$submissionFile) {
+            return response()->json(
+                ['error' => __('plugins.generic.veracity.check.noManuscript')],
+                Response::HTTP_BAD_REQUEST
+            );
+        }
+
+        try {
+            (new ManuscriptHandler($this->plugin))->sendToVeracity($submissionFile, (int) $submission->getData('contextId'));
+        } catch (RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->get();
+    }
+
+    /**
+     * The most recently updated manuscript file of a submission, or null if it has none.
+     */
+    private function latestManuscriptFile(PKPSubmission $submission): ?SubmissionFile
+    {
+        return Repo::submissionFile()
+            ->getCollector()
+            ->filterBySubmissionIds([$submission->getId()])
+            ->filterByFileStages([Constants::MANUSCRIPT_FILE_STAGE])
+            ->getMany()
+            ->sortByDesc(fn (SubmissionFile $file) => [$file->getData('updatedAt'), $file->getId()])
+            ->first();
     }
 
     /**

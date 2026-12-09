@@ -2,7 +2,7 @@
 /**
  * @file classes/Constants.php
  *
- * Copyright (c) 2024 Veracity
+ * Copyright (c) 2026 Veracity
  * Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
  *
  * @class Constants
@@ -22,6 +22,11 @@ class Constants
      * The API Key setting name
      */
     public const API_KEY = 'apiKey';
+
+    /**
+     * The trigger mode setting name (values: see enums\TriggerMode)
+     */
+    public const TRIGGER_MODE = 'triggerMode';
 
     /**
      * The Veracity API base URL

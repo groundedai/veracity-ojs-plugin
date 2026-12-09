@@ -1,5 +1,5 @@
 # Veracity Plugin Locale - English
-# Copyright (c) 2024 Veracity
+# Copyright (c) 2026 Veracity
 # Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
 
 msgid "plugins.generic.veracity.displayName"
@@ -14,23 +14,44 @@ msgstr "Veracity API Key"
 msgid "plugins.generic.veracity.settings.apiKeyDescription"
 msgstr "Enter your Veracity API key. This key is used to authenticate requests to the Veracity citation checking service. Contact support@groundedai.company to obtain an API key."
 
+msgid "plugins.generic.veracity.settings.triggerMode"
+msgstr "Trigger mode"
+
+msgid "plugins.generic.veracity.settings.triggerModeDescription"
+msgstr "Choose when manuscripts are sent to Veracity for checking."
+
+msgid "plugins.generic.veracity.settings.triggerMode.automatic"
+msgstr "Automatic"
+
+msgid "plugins.generic.veracity.settings.triggerMode.automaticDescription"
+msgstr "Check each manuscript as soon as it is uploaded."
+
+msgid "plugins.generic.veracity.settings.triggerMode.manual"
+msgstr "Manual"
+
+msgid "plugins.generic.veracity.settings.triggerMode.manualDescription"
+msgstr "Staff start the check from the submission page."
+
 msgid "plugins.generic.veracity.settings.saved"
 msgstr "Settings saved successfully."
 
 msgid "plugins.generic.veracity.check.title"
-msgstr "GroundedAI check"
+msgstr "Veracity Check"
 
 msgid "plugins.generic.veracity.check.status.notRun"
 msgstr "Not run yet"
 
 msgid "plugins.generic.veracity.check.status.processing"
-msgstr "Processing at GroundedAI"
+msgstr "Processing at Veracity"
 
 msgid "plugins.generic.veracity.check.status.completed"
 msgstr "Completed"
 
 msgid "plugins.generic.veracity.check.status.failed"
 msgstr "Failed"
+
+msgid "plugins.generic.veracity.check.run"
+msgstr "Run check"
 
 msgid "plugins.generic.veracity.check.documentSent"
 msgstr "Document sent:"
@@ -54,7 +75,16 @@ msgid "plugins.generic.veracity.check.opensInNewTab"
 msgstr "(opens in a new tab)"
 
 msgid "plugins.generic.veracity.check.failedDefault"
-msgstr "GroundedAI could not process this document."
+msgstr "Veracity could not process this document."
+
+msgid "plugins.generic.veracity.check.noManuscript"
+msgstr "This submission has no manuscript file to check."
+
+msgid "plugins.generic.veracity.check.apiKeyMissing"
+msgstr "The Veracity API key is not configured. Add it in the plugin settings."
+
+msgid "plugins.generic.veracity.check.fileMissing"
+msgstr "The manuscript file could not be found on the server."
 
 msgid "plugins.generic.veracity.check.unreachable"
-msgstr "Could not get the check status from GroundedAI."
+msgstr "Could not get the check status from Veracity."
