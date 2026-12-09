@@ -1,7 +1,15 @@
 <template>
   <section class="veracityCheck">
     <header class="veracityCheck__header">
-      <h2 class="veracityCheck__title">{{ t("plugins.generic.veracity.check.title") }}</h2>
+      <h2 class="veracityCheck__title">
+        <img
+          class="veracityCheck__logo"
+          src="https://groundedai.company/veracity/logo_1.svg"
+          alt=""
+          aria-hidden="true"
+        />
+        {{ t("plugins.generic.veracity.check.title") }}
+      </h2>
       <div v-if="triggerMode === TriggerMode.MANUAL && check?.status === 'notRun'" class="veracityCheck__run">
         <Spinner v-if="isRunning" />
         <PkpButton is-primary :is-disabled="isRunning" @click="runCheck">

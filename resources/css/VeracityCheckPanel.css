@@ -1,5 +1,5 @@
 /*
- * Styles for the GroundedAI check panel.
+ * Styles for the Veracity Check panel.
  * Colours, spacing, radii and fonts come from the OJS 3.5 ui-library
  * (lib/ui-library tokens, exposed as CSS variables in styles/build.css).
  * OJS has no light tints for status colours, so they are mixed from its own.
@@ -22,9 +22,17 @@
   border-bottom: 1px solid var(--border-color-light);
 }
 .veracityCheck__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
   margin: 0;
   color: var(--text-color-heading);
   font: var(--font-lg-bold);
+}
+.veracityCheck__logo {
+  height: 1.25em;
+  width: auto;
+  flex-shrink: 0;
 }
 .veracityCheck__body {
   display: flex;
