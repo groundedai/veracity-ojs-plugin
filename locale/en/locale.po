@@ -74,5 +74,14 @@ msgstr "(opens in a new tab)"
 msgid "plugins.generic.veracity.check.failedDefault"
 msgstr "GroundedAI could not process this document."
 
+msgid "plugins.generic.veracity.check.noManuscript"
+msgstr "This submission has no manuscript file to check."
+
+msgid "plugins.generic.veracity.check.apiKeyMissing"
+msgstr "The Veracity API key is not configured. Add it in the plugin settings."
+
+msgid "plugins.generic.veracity.check.fileMissing"
+msgstr "The manuscript file could not be found on the server."
+
 msgid "plugins.generic.veracity.check.unreachable"
 msgstr "Could not get the check status from GroundedAI."
