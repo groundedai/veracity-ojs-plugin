@@ -1,0 +1,139 @@
+/*
+ * Styles for the GroundedAI check panel.
+ * Colours, spacing, radii and fonts come from the OJS 3.5 ui-library
+ * (lib/ui-library tokens, exposed as CSS variables in styles/build.css).
+ * OJS has no light tints for status colours, so they are mixed from its own.
+ */
+.veracityCheck {
+  container-type: inline-size;
+  border: 1px solid var(--border-color-light);
+  border-radius: var(--radius);
+  background: var(--background-color-secondary);
+  color: var(--text-color-default);
+  font: var(--font-base-normal);
+}
+.veracityCheck__title {
+  margin: 0;
+  padding: var(--spacing-4);
+  border-bottom: 1px solid var(--border-color-light);
+  color: var(--text-color-heading);
+  font: var(--font-lg-bold);
+}
+.veracityCheck__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+}
+.veracityCheck__body p {
+  margin: 0;
+}
+.veracityCheck__status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius);
+  font: var(--font-base-bold);
+  background: var(--background-color-default);
+}
+.veracityCheck__light {
+  width: var(--spacing-3);
+  height: var(--spacing-3);
+  border-radius: var(--radius-full);
+  background: var(--color-stage-incomplete-submission);
+}
+.veracityCheck__status--processing {
+  background: color-mix(in srgb, var(--color-stage-in-review) 12%, var(--background-color-secondary));
+}
+.veracityCheck__status--processing .veracityCheck__light {
+  background: var(--color-stage-in-review);
+}
+.veracityCheck__status--completed {
+  background: color-mix(in srgb, var(--color-success) 12%, var(--background-color-secondary));
+}
+.veracityCheck__status--completed .veracityCheck__light {
+  background: var(--color-success);
+}
+.veracityCheck__status--failed {
+  background: color-mix(in srgb, var(--color-attention) 10%, var(--background-color-secondary));
+}
+.veracityCheck__status--failed .veracityCheck__light {
+  background: var(--color-attention);
+}
+.veracityCheck__document {
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px dashed var(--border-color-light);
+  border-radius: var(--radius);
+}
+.veracityCheck__counts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+.veracityCheck__count {
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--border-color-light);
+  border-radius: var(--radius);
+}
+.veracityCheck__count dt {
+  color: var(--text-color-secondary);
+  font: var(--font-sm-normal);
+}
+.veracityCheck__count dd {
+  margin: 0;
+  color: var(--text-color-heading);
+  font: var(--font-2xl-bold);
+}
+/* Tiles fold: one per line, then pairs (score + issues, references + sources), then all on one line. */
+@container (min-width: 24rem) {
+  .veracityCheck__counts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@container (min-width: 48rem) {
+  .veracityCheck__counts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.veracityCheck__label {
+  margin-left: var(--spacing-2);
+  padding: var(--spacing-0-5) var(--spacing-2);
+  border-radius: var(--radius-full);
+  color: var(--text-color-default);
+  font: var(--font-sm-normal);
+  vertical-align: middle;
+  background: var(--background-color-default);
+}
+.veracityCheck__detail {
+  color: var(--text-color-secondary);
+  font: var(--font-sm-normal);
+}
+.veracityCheck__count--issues {
+  border-color: var(--color-stage-in-review);
+  background: color-mix(in srgb, var(--color-stage-in-review) 12%, var(--background-color-secondary));
+}
+.veracityCheck__error {
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius);
+  color: var(--color-attention);
+  background: color-mix(in srgb, var(--color-attention) 10%, var(--background-color-secondary));
+}
+.veracityCheck__report {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  align-self: flex-end;
+  color: var(--color-primary);
+  font: var(--font-base-bold);
+}
+.veracityCheck__report:hover,
+.veracityCheck__report:focus {
+  color: var(--color-hover);
+}
+.veracityCheck__externalIcon {
+  width: 0.875em;
+  height: 0.875em;
+  flex-shrink: 0;
+}

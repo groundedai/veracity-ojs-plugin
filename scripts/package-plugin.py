@@ -22,7 +22,7 @@ VERSION_XML = REPO_ROOT / "version.xml"
 
 # Explicit allowlist of runtime plugin files/directories to include in OJS archives
 PLUGIN_ROOT_FILES = ("VeracityPlugin.php", "version.xml", "README.md", "LICENSE")
-PLUGIN_ROOT_DIRS = ("classes", "docs", "locale", "templates")
+PLUGIN_ROOT_DIRS = ("classes", "docs", "locale", "public", "registry", "templates")
 
 
 def read_version_xml() -> dict[str, str]:
