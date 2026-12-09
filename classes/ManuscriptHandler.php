@@ -12,6 +12,7 @@
 namespace APP\plugins\generic\veracity\classes;
 
 use APP\core\Application;
+use APP\facades\Repo;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\classes\enums\TriggerMode;
 use APP\plugins\generic\veracity\VeracityPlugin;
@@ -101,8 +102,16 @@ class ManuscriptHandler
 
         $submissionId = (int) $submissionFile->getData('submissionId');
         $fileName = $submissionFile->getLocalizedData('name');
+        $documentAuthors = $this->getSubmissionAuthors($submissionId);
 
-        $apiResult = $this->sendToVeracityAPI($filePath, $fileName, $apiKey, $submissionId, $this->buildVeracityFileId($submissionFile));
+        $apiResult = $this->sendToVeracityAPI(
+            $filePath,
+            $fileName,
+            $apiKey,
+            $submissionId,
+            $this->buildVeracityFileId($submissionFile),
+            $documentAuthors
+        );
 
         $result = array_merge($apiResult, [
             'file_name' => $fileName,
@@ -205,10 +214,17 @@ class ManuscriptHandler
      * @param string $apiKey
      * @param int $submissionId
      * @param string $sentFileId
+     * @param string|null $documentAuthors Comma-separated submission contributors, when set
      * @return array transaction_id, file_id and optional report_url, or 'error' on failure
      */
-    private function sendToVeracityAPI(string $filePath, string $fileName, string $apiKey, int $submissionId, string $sentFileId): array
-    {
+    private function sendToVeracityAPI(
+        string $filePath,
+        string $fileName,
+        string $apiKey,
+        int $submissionId,
+        string $sentFileId,
+        ?string $documentAuthors = null
+    ): array {
         $url = Constants::API_BASE_URL . '/files/process';
 
         error_log("Veracity: Sending file to API: {$url}");
@@ -222,6 +238,10 @@ class ManuscriptHandler
             // Deterministic client-provided identifier for this specific OJS file revision.
             'file_id' => $sentFileId
         ];
+
+        if ($documentAuthors !== null && $documentAuthors !== '') {
+            $postData['document_authors'] = $documentAuthors;
+        }
 
         // Initialize cURL
         $ch = curl_init($url);
@@ -268,6 +288,38 @@ class ManuscriptHandler
         $data = json_decode((string) $response, true);
         $detail = is_string($data['detail'] ?? null) ? $data['detail'] : "HTTP {$httpCode}";
         return ['sent_file_id' => $sentFileId, 'error' => $detail];
+    }
+
+    /**
+     * Collect comma-separated contributor names from the submission's current publication.
+     *
+     * @param int $submissionId
+     * @return string|null Comma-separated author names, or null if none are set
+     */
+    private function getSubmissionAuthors(int $submissionId): ?string
+    {
+        if ($submissionId <= 0) {
+            return null;
+        }
+
+        $submission = Repo::submission()->get($submissionId);
+        $publication = $submission?->getCurrentPublication();
+        $authors = $publication?->getData('authors');
+
+        if (!$authors || $authors->isEmpty()) {
+            return null;
+        }
+
+        $locale = $submission->getData('locale') ?: null;
+        $names = [];
+        foreach ($authors as $author) {
+            $name = trim($author->getFullName(true, false, $locale));
+            if ($name !== '') {
+                $names[] = $name;
+            }
+        }
+
+        return $names ? implode(', ', array_unique($names)) : null;
     }
 
     /**
