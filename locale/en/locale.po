@@ -1,5 +1,5 @@
 # Veracity Plugin Locale - English
-# Copyright (c) 2024 Veracity
+# Copyright (c) 2026 Veracity
 # Distributed under the GNU GPL v3. For full terms see the file docs/COPYING.
 
 msgid "plugins.generic.veracity.displayName"
@@ -13,6 +13,24 @@ msgstr "Veracity API Key"
 
 msgid "plugins.generic.veracity.settings.apiKeyDescription"
 msgstr "Enter your Veracity API key. This key is used to authenticate requests to the Veracity citation checking service. Contact support@groundedai.company to obtain an API key."
+
+msgid "plugins.generic.veracity.settings.triggerMode"
+msgstr "Trigger mode"
+
+msgid "plugins.generic.veracity.settings.triggerModeDescription"
+msgstr "Choose when manuscripts are sent to GroundedAI for checking."
+
+msgid "plugins.generic.veracity.settings.triggerMode.automatic"
+msgstr "Automatic"
+
+msgid "plugins.generic.veracity.settings.triggerMode.automaticDescription"
+msgstr "Check each manuscript as soon as it is uploaded."
+
+msgid "plugins.generic.veracity.settings.triggerMode.manual"
+msgstr "Manual"
+
+msgid "plugins.generic.veracity.settings.triggerMode.manualDescription"
+msgstr "Staff start the check from the submission page."
 
 msgid "plugins.generic.veracity.settings.saved"
 msgstr "Settings saved successfully."
