@@ -12,6 +12,7 @@
   "plugins.generic.veracity.check.ownReferences",
   "plugins.generic.veracity.check.referencesChecked",
   "plugins.generic.veracity.check.retractions",
+  "plugins.generic.veracity.check.retry",
   "plugins.generic.veracity.check.run",
   "plugins.generic.veracity.check.sourcesFound",
   "plugins.generic.veracity.check.status.completed",

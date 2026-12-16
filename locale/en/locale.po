@@ -53,6 +53,9 @@ msgstr "Failed"
 msgid "plugins.generic.veracity.check.run"
 msgstr "Run check"
 
+msgid "plugins.generic.veracity.check.retry"
+msgstr "Run again"
+
 msgid "plugins.generic.veracity.check.documentSent"
 msgstr "Document sent:"
 
