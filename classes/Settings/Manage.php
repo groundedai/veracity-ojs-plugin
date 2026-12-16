@@ -28,7 +28,8 @@ class Manage
 
     /**
      * Load a form when the `settings` button is clicked and
-     * save the form when the user saves it.
+     * save the form when the user saves it. A form that is not valid
+     * is shown again with its errors.
      *
      * @param array $args
      * @param Request $request
@@ -56,6 +57,8 @@ class Manage
                     $form->execute();
                     return new JSONMessage(true);
                 }
+
+                return new JSONMessage(true, $form->fetch($request));
         }
 
         return new JSONMessage(false);

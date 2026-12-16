@@ -77,6 +77,7 @@
 	action="{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="settings" save=true}"
 >
 	{csrf}
+	{include file="common/formErrors.tpl"}
 
 	{fbvFormArea id="veracitySettingsFormArea"}
 		{fbvFormSection label="plugins.generic.veracity.settings.apiKey" description="plugins.generic.veracity.settings.apiKeyDescription"}
