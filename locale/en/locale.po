@@ -80,8 +80,74 @@ msgstr "Year"
 msgid "plugins.generic.veracity.usage.checksSent"
 msgstr "Checks sent"
 
+msgid "plugins.generic.veracity.stats.title"
+msgstr "Veracity statistics"
+
 msgid "plugins.generic.veracity.stats.invalidDate"
 msgstr "The date is not valid. Use the format YYYY-MM-DD."
+
+msgid "plugins.generic.veracity.stats.quality"
+msgstr "Quality of submissions"
+
+msgid "plugins.generic.veracity.stats.qualityDescription"
+msgstr "Submissions received in this period. Each one counts once, with its latest completed check."
+
+msgid "plugins.generic.veracity.stats.collecting"
+msgstr "Getting the latest results from Veracity…"
+
+msgid "plugins.generic.veracity.stats.pending"
+msgstr "{$count} checks have no result yet. They are not included below."
+
+msgid "plugins.generic.veracity.stats.none"
+msgstr "No submission received in this period has a completed check."
+
+msgid "plugins.generic.veracity.stats.submissionsChecked"
+msgstr "Submissions checked"
+
+msgid "plugins.generic.veracity.stats.ofReceived"
+msgstr "of {$count} received"
+
+msgid "plugins.generic.veracity.stats.averageScore"
+msgstr "Average score"
+
+msgid "plugins.generic.veracity.stats.sourcesFoundPercentage"
+msgstr "Sources found (%)"
+
+msgid "plugins.generic.veracity.stats.averageIssues"
+msgstr "Issues per submission"
+
+msgid "plugins.generic.veracity.stats.failed"
+msgstr "Could not be checked"
+
+msgid "plugins.generic.veracity.stats.scoreLabels"
+msgstr "Results"
+
+msgid "plugins.generic.veracity.stats.received"
+msgstr "Received"
+
+msgid "plugins.generic.veracity.stats.checked"
+msgstr "Checked"
+
+msgid "plugins.generic.veracity.stats.month"
+msgstr "Month"
+
+msgid "plugins.generic.veracity.stats.byMonth"
+msgstr "By month"
+
+msgid "plugins.generic.veracity.stats.submissions"
+msgstr "Submissions, lowest score first"
+
+msgid "plugins.generic.veracity.stats.submission"
+msgstr "Submission"
+
+msgid "plugins.generic.veracity.stats.score"
+msgstr "Score"
+
+msgid "plugins.generic.veracity.stats.issues"
+msgstr "Issues"
+
+msgid "plugins.generic.veracity.stats.references"
+msgstr "References"
 
 msgid "plugins.generic.veracity.check.title"
 msgstr "Veracity Check"

@@ -42,7 +42,9 @@ class UsageStatsHandler extends Handler
     }
 
     /**
-     * Display the number of checks the journal has sent to Veracity, in total and per year.
+     * Display the quality of the submissions received and the journal's usage of Veracity.
+     *
+     * The page is a Vue component, which reads its data from the API (see Api\StatsController).
      */
     public function veracity(array $args, Request $request): void
     {
@@ -50,8 +52,8 @@ class UsageStatsHandler extends Handler
 
         $templateMgr = TemplateManager::getManager($request);
         $templateMgr->assign([
-            'pageTitle' => __('plugins.generic.veracity.usage.title'),
-            'usage' => (new UsageTracker($this->plugin))->getUsage($request->getContext()->getId()),
+            'pageTitle' => __('plugins.generic.veracity.stats.title'),
+            'pageWidth' => TemplateManager::PAGE_WIDTH_WIDE,
         ]);
         $templateMgr->display($this->plugin->getTemplateResource(Constants::USAGE_TEMPLATE));
     }
