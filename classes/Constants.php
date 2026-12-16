@@ -19,6 +19,11 @@ class Constants
     public const SETTINGS_TEMPLATE = 'settings.tpl';
 
     /**
+     * The file name of the usage statistics template
+     */
+    public const USAGE_TEMPLATE = 'usage.tpl';
+
+    /**
      * The API Key setting name
      */
     public const API_KEY = 'apiKey';

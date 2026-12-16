@@ -35,6 +35,24 @@ msgstr "Staff start the check from the submission page."
 msgid "plugins.generic.veracity.settings.saved"
 msgstr "Settings saved successfully."
 
+msgid "plugins.generic.veracity.usage.title"
+msgstr "Veracity usage"
+
+msgid "plugins.generic.veracity.usage.description"
+msgstr "Checks this journal has sent to Veracity. Running a check again counts as another check. Files that Veracity did not accept are not counted."
+
+msgid "plugins.generic.veracity.usage.thisYear"
+msgstr "This year"
+
+msgid "plugins.generic.veracity.usage.allTime"
+msgstr "All time"
+
+msgid "plugins.generic.veracity.usage.year"
+msgstr "Year"
+
+msgid "plugins.generic.veracity.usage.checksSent"
+msgstr "Checks sent"
+
 msgid "plugins.generic.veracity.check.title"
 msgstr "Veracity Check"
 

@@ -19,6 +19,7 @@ use APP\plugins\generic\veracity\classes\enums\TriggerMode;
 use APP\plugins\generic\veracity\classes\ManuscriptHandler;
 use APP\plugins\generic\veracity\classes\Settings\Actions;
 use APP\plugins\generic\veracity\classes\Settings\Manage;
+use APP\plugins\generic\veracity\classes\UsageStatsHandler;
 use APP\template\TemplateManager;
 use PKP\core\APIRouter;
 use PKP\core\JSONMessage;
@@ -43,6 +44,9 @@ class VeracityPlugin extends GenericPlugin
                 $apiRouter->registerPluginApiControllers([new CheckController($this)]);
                 return Hook::CONTINUE;
             });
+
+            Hook::add('TemplateManager::display', $this->addUsageMenuItem(...));
+            Hook::add('LoadHandler', $this->loadUsageHandler(...));
         }
 
         return $success;
@@ -148,6 +152,52 @@ class VeracityPlugin extends GenericPlugin
         ]);
 
         return Hook::CONTINUE;
+    }
+
+    /**
+     * Add the Veracity usage page to the Statistics menu.
+     *
+     * OJS only builds that menu on backend pages, for the roles allowed to see
+     * statistics; without it there is nothing to add to.
+     *
+     * @param string $hookName
+     * @param array $args
+     */
+    public function addUsageMenuItem(string $hookName, array $args): bool
+    {
+        /** @var \APP\template\TemplateManager $templateMgr */
+        $templateMgr = $args[0];
+        $menu = $templateMgr->getState('menu');
+
+        if (isset($menu['statistics']['submenu'])) {
+            $request = Application::get()->getRequest();
+            $router = $request->getRouter();
+            $menu['statistics']['submenu']['veracity'] = [
+                'name' => $this->getDisplayName(),
+                'url' => $router->url($request, null, 'stats', 'veracity'),
+                'isCurrent' => $router->getRequestedPage($request) === 'stats' && $router->getRequestedOp($request) === 'veracity',
+            ];
+            $templateMgr->setState(['menu' => $menu]);
+        }
+
+        return Hook::CONTINUE;
+    }
+
+    /**
+     * Handle stats/veracity with the Veracity usage page.
+     *
+     * @param string $hookName
+     * @param array $args [&$page, &$op, &$sourceFile, &$handler]
+     */
+    public function loadUsageHandler(string $hookName, array $args): bool
+    {
+        if ($args[0] !== 'stats' || $args[1] !== 'veracity') {
+            return Hook::CONTINUE;
+        }
+
+        $args[3] = new UsageStatsHandler($this);
+
+        return Hook::ABORT;
     }
 }
 
