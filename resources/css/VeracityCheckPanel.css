@@ -185,6 +185,17 @@
   color: var(--color-attention);
   background: color-mix(in srgb, var(--color-attention) 10%, var(--background-color-secondary));
 }
+/* Yearly quota warning: in the panel, on the usage page and in the plugin settings. */
+.veracityUsageWarning {
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius);
+  color: var(--text-color-default);
+  background: color-mix(in srgb, var(--color-stage-in-review) 12%, var(--background-color-secondary));
+}
+.veracityUsageWarning--reached {
+  color: var(--color-attention);
+  background: color-mix(in srgb, var(--color-attention) 10%, var(--background-color-secondary));
+}
 .veracityCheck__report {
   display: inline-flex;
   align-items: center;

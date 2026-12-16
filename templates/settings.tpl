@@ -101,6 +101,9 @@
 			{fbvElement type="text" id="yearlyQuota" value=$yearlyQuota size=$fbvStyles.size.SMALL}
 		{/fbvFormSection}
 		{fbvFormSection label="plugins.generic.veracity.usage.title" description="plugins.generic.veracity.usage.description"}
+			{if $usage.warning}
+				<p class="veracityUsageWarning veracityUsageWarning--{$usage.warning.status|escape}">{$usage.warning.message|escape}</p>
+			{/if}
 			<p>
 				{translate key="plugins.generic.veracity.usage.summary" thisYear=$usage.thisYear allTime=$usage.allTime}
 				<a href="{$usageUrl|escape}">{translate key="plugins.generic.veracity.usage.viewDetails"}</a>

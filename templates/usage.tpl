@@ -15,6 +15,9 @@
 		</header>
 		<div class="veracityCheck__body">
 			<p>{translate key="plugins.generic.veracity.usage.description"}</p>
+			{if $usage.warning}
+				<p class="veracityUsageWarning veracityUsageWarning--{$usage.warning.status|escape}">{$usage.warning.message|escape}</p>
+			{/if}
 			<dl class="veracityCheck__counts">
 				<div class="veracityCheck__count">
 					<dt>{translate key="plugins.generic.veracity.usage.thisYear"}</dt>
@@ -24,7 +27,20 @@
 					<dt>{translate key="plugins.generic.veracity.usage.allTime"}</dt>
 					<dd>{$usage.allTime|escape}</dd>
 				</div>
+				{if $usage.quota}
+					<div class="veracityCheck__count">
+						<dt>{translate key="plugins.generic.veracity.settings.yearlyQuota"}</dt>
+						<dd>{$usage.quota|escape}</dd>
+					</div>
+					<div class="veracityCheck__count">
+						<dt>{translate key="plugins.generic.veracity.usage.remaining"}</dt>
+						<dd>{$usage.remaining|escape}</dd>
+					</div>
+				{/if}
 			</dl>
+			{if $usage.quota}
+				<p>{translate key="plugins.generic.veracity.usage.reset"}</p>
+			{/if}
 			<div class="veracityCheck__tableWrapper">
 				<table class="veracityCheck__table">
 					<thead>

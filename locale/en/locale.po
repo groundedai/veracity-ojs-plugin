@@ -62,6 +62,18 @@ msgstr "This year"
 msgid "plugins.generic.veracity.usage.allTime"
 msgstr "All time"
 
+msgid "plugins.generic.veracity.usage.remaining"
+msgstr "Remaining"
+
+msgid "plugins.generic.veracity.usage.reset"
+msgstr "The quota resets on 1 January."
+
+msgid "plugins.generic.veracity.usage.warning.near"
+msgstr "{$used} of {$quota} checks used this year."
+
+msgid "plugins.generic.veracity.usage.warning.reached"
+msgstr "Yearly quota reached: {$used} of {$quota} checks used this year. Checks are still sent and may cost extra."
+
 msgid "plugins.generic.veracity.usage.year"
 msgstr "Year"
 
