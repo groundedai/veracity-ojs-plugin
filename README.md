@@ -47,7 +47,12 @@ The trigger mode is set to Automatic when the plugin is first enabled for a jour
 3. **API Submission**: The manuscript is uploaded to `POST https://veracity.groundedai.company/api/v0.1/files/process` using `X-Api-Key` authentication, a deterministic `file_id` (`ojs-s{submission}-f{file}-r{revision}-st{stage}`), and comma-separated submission contributors in `document_authors` when set.
 4. **Mapping Storage**: Transaction IDs, file IDs, and report URLs are saved per journal in `plugin_settings`.
 5. **Veracity Check panel**: In the submission stage of the workflow, staff (managers, section editors, assistants) see a panel between *Submission Files* and *Pre-Review Discussions* with the run status, a link to the document sent, the overall score, issues found, references checked, sources found, a table of authors (ORCID status held by OJS, possible previous retractions, and references to their own work), a link to the full report, or the error message. It reads `GET api/v1/veracity/{submissionId}`, which asks the Veracity API server-side so the API key never reaches the browser.
-6. **Usage**: every check the API accepts is counted for the journal, including each **Run again**; rejected files are not. Managers and section editors see the count for this calendar year, each earlier year and all time under **Statistics > Veracity**, and the plugin settings show a summary. The plugin keeps this count itself because the Veracity API does not report usage or quotas, so checks made with the same API key outside this journal are not included. For checks sent before this feature was added, only the latest one per file is counted.
+6. **Statistics**: **Statistics > Veracity** has three parts, for managers and section editors.
+   - **Graph** of the current year by month, for the submissions received: average score, references checked, submissions checked, issues per submission or percentage of sources found.
+   - **Quality of submissions**, for the submissions received in the chosen period: average score, issues per submission, references checked, sources found, a table by month and, for managers only, the list of submissions with the lowest scores first. Each submission counts once, with its latest completed check. Both tables can be downloaded as CSV reports.
+   - **Veracity usage**: the checks sent this calendar year, each earlier year and all time. Every check the API accepts is counted, including each **Run again**; rejected files are not. The plugin settings show a summary. The plugin keeps this count itself because the Veracity API does not report usage or quotas, so checks made with the same API key outside this journal are not included.
+
+   Each check and its result are saved per journal in `plugin_settings`. A result is saved when staff open the Veracity Check panel; opening the statistics page gets the missing ones from Veracity. For checks sent before this feature was added, only the latest one per file is known.
 7. **Quota warning**: when a yearly quota is set, a warning appears from 80% of it, and a stronger one once it is reached, in the Veracity Check panel, on **Statistics > Veracity** and in the plugin settings. Checks are never blocked. Years run from January to December.
 
 ## Repository Structure
@@ -58,16 +63,21 @@ veracity-ojs-plugin/
 ├── version.xml                # OJS plugin metadata
 ├── classes/
 │   ├── Api/CheckController.php # Check panel API (GET status, POST run or run again)
+│   ├── Api/StatsController.php # Statistics page API
+│   ├── Api/VeracityClient.php # Reads check results from the Veracity API
 │   ├── Constants.php          # API & setting constants
 │   ├── enums/TriggerMode.php  # Automatic / Manual trigger mode
 │   ├── ManuscriptHandler.php  # Submission file upload & Veracity API client
-│   ├── UsageTracker.php       # Counts the checks sent by each journal
+│   ├── CheckLog.php           # Checks sent by each journal, with their results
+│   ├── ResultCollector.php    # Gets missing results from Veracity
+│   ├── QualityStats.php       # Quality of the submissions received in a period
+│   ├── UsageTracker.php       # Checks sent per year, against the yearly quota
 │   ├── UsageStatsHandler.php  # Veracity page in the Statistics menu
 │   └── Settings/              # Plugin settings UI & form handlers
-├── resources/                 # Vue component, CSS and JS enums for the workflow panel (built to public/build)
+├── resources/                 # Vue components, CSS and JS enums for the workflow panel and statistics page (built to public/build)
 ├── registry/                  # UI locale keys exposed to the Vue panel
 ├── locale/en/locale.po        # English translations
-├── templates/                 # Smarty templates (settings modal, usage page)
+├── templates/                 # Smarty templates (settings modal, statistics page)
 ├── docs/COPYING               # GNU GPL v3 license
 └── scripts/package-plugin.py  # Build uploadable .tar.gz / .zip archives
 ```
