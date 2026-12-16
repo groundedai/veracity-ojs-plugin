@@ -11,6 +11,7 @@
 
 namespace APP\plugins\generic\veracity\classes\Api;
 
+use APP\plugins\generic\veracity\classes\CheckLog;
 use APP\plugins\generic\veracity\classes\Constants;
 
 class VeracityClient
@@ -53,6 +54,21 @@ class VeracityClient
     {
         return empty($transaction['result_id'])
             && preg_match('/fail|error|cancel/i', (string) ($transaction['status'] ?? ''));
+    }
+
+    /**
+     * A result summary reduced to what CheckLog stores.
+     */
+    public static function toLogResult(array $summary): array
+    {
+        return [
+            'status' => CheckLog::STATUS_COMPLETED,
+            'overall_score' => $summary['overall_score'] ?? null,
+            'score_label' => $summary['score_label'] ?? null,
+            'issues' => count($summary['alerts'] ?? []),
+            'references' => $summary['reference_count'] ?? null,
+            'sources_found' => $summary['sources_found_count'] ?? null,
+        ];
     }
 
     /**

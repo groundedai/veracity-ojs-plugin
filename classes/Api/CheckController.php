@@ -24,6 +24,7 @@ namespace APP\plugins\generic\veracity\classes\Api;
 
 use APP\core\Application;
 use APP\facades\Repo;
+use APP\plugins\generic\veracity\classes\CheckLog;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\classes\ManuscriptHandler;
 use APP\plugins\generic\veracity\classes\UsageTracker;
@@ -132,6 +133,9 @@ class CheckController extends PKPBaseController
         if (!empty($transaction['result_id'])) {
             $summary = $client->getSummary($transaction['result_id']) ?? [];
             $analysis = $client->getAnalysis($transaction['result_id']) ?? [];
+            if ($summary) {
+                $this->logResult($contextId, $mapping['transaction_id'], VeracityClient::toLogResult($summary));
+            }
             $reportUrl = $summary['report_url'] ?? $mapping['report_url'] ?? null;
 
             return $this->checkResponse($contextId, [
@@ -148,10 +152,23 @@ class CheckController extends PKPBaseController
         }
 
         if (VeracityClient::hasFailed($transaction)) {
+            $this->logResult($contextId, $mapping['transaction_id'], ['status' => CheckLog::STATUS_FAILED]);
             return $this->checkResponse($contextId, ['status' => 'failed', 'error' => __('plugins.generic.veracity.check.failedDefault')] + $check);
         }
 
         return $this->checkResponse($contextId, $check);
+    }
+
+    /**
+     * Keep the result of a check for the statistics page.
+     */
+    private function logResult(int $contextId, string $transactionId, array $result): void
+    {
+        $log = new CheckLog($this->plugin);
+        $check = $log->getChecks($contextId)[$transactionId] ?? null;
+        if ($check) {
+            $log->saveResult($contextId, $transactionId, $check, $result);
+        }
     }
 
     /**

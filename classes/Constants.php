@@ -60,7 +60,7 @@ class Constants
     public const VERACITY_SUBMISSION_MAP_PREFIX = 'veracitySubmissionMap_';
 
     /**
-     * Prefix for storing the date of each check the Veracity API accepted, by transaction ID
+     * Prefix for storing each check the Veracity API accepted, by transaction ID (see CheckLog)
      */
-    public const VERACITY_USAGE_PREFIX = 'veracityUsage_';
+    public const VERACITY_CHECK_PREFIX = 'veracityCheck_';
 }
