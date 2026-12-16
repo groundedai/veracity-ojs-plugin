@@ -1,4 +1,7 @@
 [
+  "common.downloadReport",
+  "common.id",
+  "common.url",
   "plugins.generic.veracity.check.author",
   "plugins.generic.veracity.check.corresponding",
   "plugins.generic.veracity.check.documentSent",

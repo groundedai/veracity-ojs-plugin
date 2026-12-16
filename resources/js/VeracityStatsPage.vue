@@ -107,7 +107,10 @@
           <p v-if="!stats.summary.checked">{{ t("plugins.generic.veracity.stats.none") }}</p>
 
           <template v-if="stats.months.length">
-            <h3 class="veracityStats__heading">{{ t("plugins.generic.veracity.stats.byMonth") }}</h3>
+            <div class="veracityStats__tableHeader">
+              <h3 class="veracityStats__heading">{{ t("plugins.generic.veracity.stats.byMonth") }}</h3>
+              <PkpButton @click="downloadMonths">{{ t("common.downloadReport") }}</PkpButton>
+            </div>
             <div class="veracityCheck__tableWrapper">
               <table class="veracityCheck__table">
                 <thead>
@@ -137,7 +140,10 @@
           </template>
 
           <template v-if="stats.submissions?.length">
-            <h3 class="veracityStats__heading">{{ t("plugins.generic.veracity.stats.submissions") }}</h3>
+            <div class="veracityStats__tableHeader">
+              <h3 class="veracityStats__heading">{{ t("plugins.generic.veracity.stats.submissions") }}</h3>
+              <PkpButton @click="downloadSubmissions">{{ t("common.downloadReport") }}</PkpButton>
+            </div>
             <div class="veracityCheck__tableWrapper">
               <table class="veracityCheck__table">
                 <thead>
@@ -216,6 +222,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import "../css/VeracityStatsPage.css";
+import { downloadCsv } from "./csv.js";
 
 const SUBMISSIONS_PER_PAGE = 25;
 
@@ -350,6 +357,68 @@ function percentage(value) {
 
 function submissionUrl(submissionId) {
   return `${pageUrl.value}?workflowSubmissionId=${submissionId}`;
+}
+
+/** The file name of a report, with the dates it covers. */
+function reportName(report) {
+  const dates = [dateStart.value, dateEnd.value].filter(Boolean).join("_");
+
+  return `veracity-${report}-${dates || "all-dates"}.csv`;
+}
+
+function downloadMonths() {
+  downloadCsv(reportName("months"), [
+    [
+      t("plugins.generic.veracity.stats.month"),
+      t("plugins.generic.veracity.stats.received"),
+      t("plugins.generic.veracity.stats.checked"),
+      t("plugins.generic.veracity.stats.failed"),
+      t("plugins.generic.veracity.stats.averageScore"),
+      t("plugins.generic.veracity.stats.averageIssues"),
+      t("plugins.generic.veracity.check.referencesChecked"),
+      t("plugins.generic.veracity.stats.sourcesFoundPercentage"),
+      t("plugins.generic.veracity.usage.checksSent"),
+    ],
+    ...activeMonths.value.map((month) => [
+      month.label,
+      month.received,
+      month.checked,
+      month.failed,
+      month.averageScore,
+      month.averageIssues,
+      month.references,
+      month.sourcesFoundPercentage,
+      month.checksSent,
+    ]),
+  ]);
+}
+
+/** Every submission of the period, not only those of the page shown. */
+function downloadSubmissions() {
+  downloadCsv(reportName("submissions"), [
+    [
+      t("common.id"),
+      t("plugins.generic.veracity.stats.submission"),
+      t("plugins.generic.veracity.stats.received"),
+      t("plugins.generic.veracity.stats.score"),
+      t("plugins.generic.veracity.stats.scoreLabels"),
+      t("plugins.generic.veracity.stats.issues"),
+      t("plugins.generic.veracity.stats.references"),
+      t("plugins.generic.veracity.stats.sourcesFoundPercentage"),
+      t("common.url"),
+    ],
+    ...stats.value.submissions.map((submission) => [
+      submission.id,
+      submission.title,
+      submission.dateReceived,
+      submission.score,
+      submission.scoreLabel,
+      submission.issues,
+      submission.references,
+      submission.sourcesFoundPercentage,
+      submissionUrl(submission.id),
+    ]),
+  ]);
 }
 
 async function setDateRange(newDateStart, newDateEnd) {
