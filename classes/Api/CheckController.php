@@ -122,16 +122,16 @@ class CheckController extends PKPBaseController
             return $this->checkResponse($contextId, ['status' => 'failed'] + $check);
         }
 
-        $apiKey = (string) $this->plugin->getSetting($contextId, Constants::API_KEY);
-        $transaction = $this->apiGet('/status/' . rawurlencode($mapping['transaction_id']), $apiKey)['data'] ?? null;
+        $client = new VeracityClient((string) $this->plugin->getSetting($contextId, Constants::API_KEY));
+        $transaction = $client->getTransaction($mapping['transaction_id']);
 
         if (!$transaction) {
             return $this->checkResponse($contextId, ['status' => 'failed', 'error' => __('plugins.generic.veracity.check.unreachable')] + $check);
         }
 
         if (!empty($transaction['result_id'])) {
-            $summary = $this->apiGet('/results/' . rawurlencode($transaction['result_id']) . '/summary', $apiKey)['data'] ?? [];
-            $analysis = $this->apiGet('/results/' . rawurlencode($transaction['result_id']), $apiKey)['data'] ?? [];
+            $summary = $client->getSummary($transaction['result_id']) ?? [];
+            $analysis = $client->getAnalysis($transaction['result_id']) ?? [];
             $reportUrl = $summary['report_url'] ?? $mapping['report_url'] ?? null;
 
             return $this->checkResponse($contextId, [
@@ -147,7 +147,7 @@ class CheckController extends PKPBaseController
             ] + $check);
         }
 
-        if (preg_match('/fail|error|cancel/i', (string) ($transaction['status'] ?? ''))) {
+        if (VeracityClient::hasFailed($transaction)) {
             return $this->checkResponse($contextId, ['status' => 'failed', 'error' => __('plugins.generic.veracity.check.failedDefault')] + $check);
         }
 
@@ -374,28 +374,5 @@ class CheckController extends PKPBaseController
             null,
             $params
         );
-    }
-
-    /**
-     * GET a Veracity API path, returning the decoded JSON body or null on failure.
-     */
-    private function apiGet(string $path, string $apiKey): ?array
-    {
-        $ch = curl_init(Constants::API_BASE_URL . $path);
-        curl_setopt_array($ch, [
-            CURLOPT_HTTPHEADER => ['X-Api-Key: ' . $apiKey, 'Accept: application/json'],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 15,
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        if ($response === false || $httpCode < 200 || $httpCode >= 300) {
-            error_log("Veracity: GET {$path} failed (HTTP {$httpCode})");
-            return null;
-        }
-
-        return json_decode($response, true) ?: null;
     }
 }
