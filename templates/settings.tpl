@@ -96,6 +96,12 @@
 				</label>
 			</div>
 		{/fbvFormSection}
+		{fbvFormSection label="plugins.generic.veracity.usage.title" description="plugins.generic.veracity.usage.description"}
+			<p>
+				{translate key="plugins.generic.veracity.usage.summary" thisYear=$usage.thisYear allTime=$usage.allTime}
+				<a href="{$usageUrl|escape}">{translate key="plugins.generic.veracity.usage.viewDetails"}</a>
+			</p>
+		{/fbvFormSection}
 	{/fbvFormArea}
 
 	{fbvFormButtons submitText="common.save"}

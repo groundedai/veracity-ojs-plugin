@@ -11,8 +11,10 @@
 
 namespace APP\plugins\generic\veracity\classes\Settings;
 
+use APP\core\Application;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\classes\enums\TriggerMode;
+use APP\plugins\generic\veracity\classes\UsageTracker;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use APP\template\TemplateManager;
 use PKP\form\Form;
@@ -76,6 +78,14 @@ class SettingsForm extends Form
             'pluginName' => $this->plugin->getName(),
             'triggerModeAutomatic' => TriggerMode::AUTOMATIC->value,
             'triggerModeManual' => TriggerMode::MANUAL->value,
+            'usage' => (new UsageTracker($this->plugin))->getUsage($this->contextId),
+            'usageUrl' => $request->getDispatcher()->url(
+                $request,
+                Application::ROUTE_PAGE,
+                $request->getContext()?->getPath(),
+                'stats',
+                'veracity'
+            ),
         ]);
 
         return parent::fetch($request, $template, $display);
