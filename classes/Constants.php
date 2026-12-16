@@ -48,4 +48,9 @@ class Constants
      * Prefix for storing latest Veracity report mapping per submission
      */
     public const VERACITY_SUBMISSION_MAP_PREFIX = 'veracitySubmissionMap_';
+
+    /**
+     * Prefix for storing the date of each check the Veracity API accepted, by transaction ID
+     */
+    public const VERACITY_USAGE_PREFIX = 'veracityUsage_';
 }

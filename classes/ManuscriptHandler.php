@@ -81,6 +81,7 @@ class ManuscriptHandler
      * The outcome (IDs or error) is stored per file and as the submission's latest
      * check, so the workflow panel can show it. The file name and OJS file ID are
      * added to the API response, as the panel needs them and the API does not return them.
+     * A check the API accepted is also added to the journal's usage.
      *
      * @param SubmissionFile $submissionFile
      * @param int $contextId
@@ -119,6 +120,10 @@ class ManuscriptHandler
         ]);
 
         $this->storeVeracityMapping($contextId, $submissionId, $submissionFile->getId(), $result);
+
+        if (isset($result['transaction_id'])) {
+            (new UsageTracker($this->plugin))->record($contextId, $result['transaction_id']);
+        }
 
         return $result;
     }
