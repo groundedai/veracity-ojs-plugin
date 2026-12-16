@@ -80,6 +80,9 @@ msgstr "Year"
 msgid "plugins.generic.veracity.usage.checksSent"
 msgstr "Checks sent"
 
+msgid "plugins.generic.veracity.stats.invalidDate"
+msgstr "The date is not valid. Use the format YYYY-MM-DD."
+
 msgid "plugins.generic.veracity.check.title"
 msgstr "Veracity Check"
 

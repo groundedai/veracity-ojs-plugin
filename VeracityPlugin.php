@@ -14,6 +14,7 @@ namespace APP\plugins\generic\veracity;
 use APP\core\Application;
 use APP\core\Request;
 use APP\plugins\generic\veracity\classes\Api\CheckController;
+use APP\plugins\generic\veracity\classes\Api\StatsController;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\classes\enums\TriggerMode;
 use APP\plugins\generic\veracity\classes\ManuscriptHandler;
@@ -41,7 +42,7 @@ class VeracityPlugin extends GenericPlugin
             // Veracity Check panel in the submission workflow (staff only).
             Hook::add('TemplateManager::display', $this->addCheckPanel(...));
             Hook::add('APIHandler::endpoints::plugin', function (string $hookName, APIRouter $apiRouter): bool {
-                $apiRouter->registerPluginApiControllers([new CheckController($this)]);
+                $apiRouter->registerPluginApiControllers([new CheckController($this), new StatsController($this)]);
                 return Hook::CONTINUE;
             });
 
