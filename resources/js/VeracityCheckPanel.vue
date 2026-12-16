@@ -10,10 +10,10 @@
         />
         {{ t("plugins.generic.veracity.check.title") }}
       </h2>
-      <div v-if="triggerMode === TriggerMode.MANUAL && check?.status === 'notRun'" class="veracityCheck__run">
+      <div v-if="check && (check.status !== 'notRun' || triggerMode === TriggerMode.MANUAL)" class="veracityCheck__run">
         <Spinner v-if="isRunning" />
-        <PkpButton is-primary :is-disabled="isRunning" @click="runCheck">
-          {{ t("plugins.generic.veracity.check.run") }}
+        <PkpButton :is-primary="check.status === 'notRun'" :is-disabled="check.status === 'processing'" @click="runCheck">
+          {{ t(`plugins.generic.veracity.check.${check.status === "notRun" ? "run" : "retry"}`) }}
         </PkpButton>
       </div>
     </header>
@@ -23,7 +23,7 @@
         {{ t(`plugins.generic.veracity.check.status.${check.status}`) }}
       </p>
 
-      <p v-if="runError?.error" class="veracityCheck__error">{{ runError.error }}</p>
+      <p v-if="!isRunning && runError?.error" class="veracityCheck__error">{{ runError.error }}</p>
 
       <p v-if="check.fileName" class="veracityCheck__document">
         {{ t("plugins.generic.veracity.check.documentSent") }}
@@ -58,6 +58,36 @@
         </div>
       </dl>
 
+      <div v-if="check.authors?.length" class="veracityCheck__tableWrapper">
+        <table class="veracityCheck__table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t("plugins.generic.veracity.check.author") }}</th>
+              <th scope="col">{{ t("plugins.generic.veracity.check.orcid") }}</th>
+              <th scope="col">{{ t("plugins.generic.veracity.check.retractions") }}</th>
+              <th scope="col">{{ t("plugins.generic.veracity.check.ownReferences") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(author, index) in check.authors" :key="index">
+              <th scope="row">
+                {{ author.name }}
+                <template v-if="author.isCorresponding">
+                  {{ t("plugins.generic.veracity.check.corresponding") }}
+                </template>
+              </th>
+              <td>
+                <span :class="`veracityCheck__orcid veracityCheck__orcid--${author.orcidStatus}`">
+                  {{ t(`plugins.generic.veracity.check.orcid.${author.orcidStatus}`) }}
+                </span>
+              </td>
+              <td>{{ author.retractions ?? "—" }}</td>
+              <td>{{ author.references ?? "—" }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <p v-if="check.error" class="veracityCheck__error">{{ check.error }}</p>
 
       <a
@@ -78,8 +108,11 @@
 </template>
 
 <script setup>
+import { computed, onUnmounted } from "vue";
 import "../css/VeracityCheckPanel.css";
 import { TriggerMode } from "./enums/TriggerMode.js";
+
+const POLL_INTERVAL_MS = 10000;
 
 const props = defineProps({
   submissionId: { type: Number, required: true },
@@ -88,20 +121,53 @@ const props = defineProps({
 
 const { t } = pkp.modules.useLocalize.useLocalize();
 const { apiUrl } = pkp.modules.useUrl.useUrl(`veracity/${props.submissionId}`);
-const { data: check, fetch } = pkp.modules.useFetch.useFetch(apiUrl);
+const { data: latestCheck, fetch } = pkp.modules.useFetch.useFetch(apiUrl);
 const {
   data: runResult,
   validationError: runError,
   isLoading: isRunning,
   fetch: run,
 } = pkp.modules.useFetch.useFetch(apiUrl, { method: "POST", expectValidationError: true });
+const {
+  data: update,
+  isLoading: isPolling,
+  fetch: fetchUpdate,
+} = pkp.modules.useFetch.useFetch(apiUrl, { onError: () => true });
 
+/**
+ * The check to display: processing, without the previous results, while the
+ * manuscript is being sent.
+ */
+const check = computed(() => (isRunning.value ? { status: "processing" } : latestCheck.value));
+
+/**
+ * Send the latest manuscript file to Veracity, for a first run or a retry.
+ * If it could not be sent, the previous check stays in place.
+ */
 async function runCheck() {
   await run();
   if (runResult.value) {
-    check.value = runResult.value;
+    latestCheck.value = runResult.value;
   }
 }
+
+/**
+ * Refresh a processing check, so the panel shows the results once Veracity is done.
+ * A failed request is ignored: the next poll tries again.
+ */
+async function pollCheck() {
+  if (latestCheck.value?.status !== "processing" || isPolling.value) {
+    return;
+  }
+
+  await fetchUpdate();
+  if (update.value) {
+    latestCheck.value = update.value;
+  }
+}
+
+const pollTimer = setInterval(pollCheck, POLL_INTERVAL_MS);
+onUnmounted(() => clearInterval(pollTimer));
 
 fetch();
 </script>
