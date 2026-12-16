@@ -23,6 +23,13 @@
         {{ t(`plugins.generic.veracity.check.status.${check.status}`) }}
       </p>
 
+      <p
+        v-if="latestCheck?.usageWarning"
+        :class="`veracityUsageWarning veracityUsageWarning--${latestCheck.usageWarning.status}`"
+      >
+        {{ latestCheck.usageWarning.message }}
+      </p>
+
       <p v-if="!isRunning && runError?.error" class="veracityCheck__error">{{ runError.error }}</p>
 
       <p v-if="check.fileName" class="veracityCheck__document">

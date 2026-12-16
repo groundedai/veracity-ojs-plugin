@@ -10,10 +10,11 @@
  *
  * GET api/v1/veracity/{submissionId} returns the latest check for a submission:
  * {status, fileName, fileUrl, issues, references, overallScore, scoreLabel,
- *  sourcesFound, sourcesFoundPercentage, authors, reportUrl, error}
+ *  sourcesFound, sourcesFoundPercentage, authors, reportUrl, error, usageWarning}
  * where status is one of notRun, processing, completed, failed, and authors has
  * one {name, isCorresponding, orcidStatus, retractions, references} per
- * contributor of the submission.
+ * contributor of the submission. usageWarning is {status, message} from 80% of the
+ * journal's yearly quota, and null otherwise.
  *
  * POST api/v1/veracity/{submissionId} sends the submission's latest manuscript
  * file to Veracity, then returns the same response as GET.
@@ -25,6 +26,7 @@ use APP\core\Application;
 use APP\facades\Repo;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\classes\ManuscriptHandler;
+use APP\plugins\generic\veracity\classes\UsageTracker;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -98,7 +100,7 @@ class CheckController extends PKPBaseController
         );
 
         if (!is_array($mapping)) {
-            return response()->json(['status' => 'notRun']);
+            return $this->checkResponse($contextId, ['status' => 'notRun']);
         }
 
         $check = [
@@ -117,14 +119,14 @@ class CheckController extends PKPBaseController
         ];
 
         if ($check['error'] || empty($mapping['transaction_id'])) {
-            return response()->json(['status' => 'failed'] + $check);
+            return $this->checkResponse($contextId, ['status' => 'failed'] + $check);
         }
 
         $apiKey = (string) $this->plugin->getSetting($contextId, Constants::API_KEY);
         $transaction = $this->apiGet('/status/' . rawurlencode($mapping['transaction_id']), $apiKey)['data'] ?? null;
 
         if (!$transaction) {
-            return response()->json(['status' => 'failed', 'error' => __('plugins.generic.veracity.check.unreachable')] + $check);
+            return $this->checkResponse($contextId, ['status' => 'failed', 'error' => __('plugins.generic.veracity.check.unreachable')] + $check);
         }
 
         if (!empty($transaction['result_id'])) {
@@ -132,7 +134,7 @@ class CheckController extends PKPBaseController
             $analysis = $this->apiGet('/results/' . rawurlencode($transaction['result_id']), $apiKey)['data'] ?? [];
             $reportUrl = $summary['report_url'] ?? $mapping['report_url'] ?? null;
 
-            return response()->json([
+            return $this->checkResponse($contextId, [
                 'status' => 'completed',
                 'issues' => count($summary['alerts'] ?? []),
                 'references' => $summary['reference_count'] ?? null,
@@ -146,10 +148,20 @@ class CheckController extends PKPBaseController
         }
 
         if (preg_match('/fail|error|cancel/i', (string) ($transaction['status'] ?? ''))) {
-            return response()->json(['status' => 'failed', 'error' => __('plugins.generic.veracity.check.failedDefault')] + $check);
+            return $this->checkResponse($contextId, ['status' => 'failed', 'error' => __('plugins.generic.veracity.check.failedDefault')] + $check);
         }
 
-        return response()->json($check);
+        return $this->checkResponse($contextId, $check);
+    }
+
+    /**
+     * A check as a JSON response, with the journal's quota warning added.
+     */
+    private function checkResponse(int $contextId, array $check): JsonResponse
+    {
+        return response()->json(array_merge($check, [
+            'usageWarning' => (new UsageTracker($this->plugin))->getUsage($contextId)['warning'],
+        ]));
     }
 
     /**
