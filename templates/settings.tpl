@@ -97,6 +97,9 @@
 				</label>
 			</div>
 		{/fbvFormSection}
+		{fbvFormSection label="plugins.generic.veracity.settings.yearlyQuota" description="plugins.generic.veracity.settings.yearlyQuotaDescription"}
+			{fbvElement type="text" id="yearlyQuota" value=$yearlyQuota size=$fbvStyles.size.SMALL}
+		{/fbvFormSection}
 		{fbvFormSection label="plugins.generic.veracity.usage.title" description="plugins.generic.veracity.usage.description"}
 			<p>
 				{translate key="plugins.generic.veracity.usage.summary" thisYear=$usage.thisYear allTime=$usage.allTime}

@@ -32,6 +32,15 @@ msgstr "Manual"
 msgid "plugins.generic.veracity.settings.triggerMode.manualDescription"
 msgstr "Staff start the check from the submission page."
 
+msgid "plugins.generic.veracity.settings.yearlyQuota"
+msgstr "Yearly quota"
+
+msgid "plugins.generic.veracity.settings.yearlyQuotaDescription"
+msgstr "Number of checks in your Veracity subscription, from January to December. Staff are warned from 80% of it; checks are never blocked. Leave empty for no warnings."
+
+msgid "plugins.generic.veracity.settings.yearlyQuotaInvalid"
+msgstr "The yearly quota must be a whole number above 0, or empty."
+
 msgid "plugins.generic.veracity.settings.saved"
 msgstr "Settings saved successfully."
 

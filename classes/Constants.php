@@ -34,6 +34,11 @@ class Constants
     public const TRIGGER_MODE = 'triggerMode';
 
     /**
+     * The yearly quota setting name: the number of checks in the journal's subscription, 0 when not set
+     */
+    public const YEARLY_QUOTA = 'yearlyQuota';
+
+    /**
      * The Veracity API base URL
      */
     public const API_BASE_URL = 'https://veracity.groundedai.company/api/v0.1';
