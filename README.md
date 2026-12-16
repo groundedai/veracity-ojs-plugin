@@ -34,7 +34,8 @@ Then enable **Veracity** under **Settings > Website > Plugins** in OJS.
 3. Choose a **Trigger mode**:
    - **Automatic** (default): each manuscript is sent to Veracity as soon as it is uploaded.
    - **Manual**: nothing is sent on upload. Staff start the check with the **Run check** button in the Veracity Check panel.
-4. Click **Save**.
+4. Optionally enter a **Yearly quota**: the number of checks in your Veracity subscription. Leave it empty for no quota warnings.
+5. Click **Save**.
 
 The trigger mode is set to Automatic when the plugin is first enabled for a journal, and is kept if the plugin is disabled and enabled again.
 
@@ -46,6 +47,8 @@ The trigger mode is set to Automatic when the plugin is first enabled for a jour
 3. **API Submission**: The manuscript is uploaded to `POST https://veracity.groundedai.company/api/v0.1/files/process` using `X-Api-Key` authentication, a deterministic `file_id` (`ojs-s{submission}-f{file}-r{revision}-st{stage}`), and comma-separated submission contributors in `document_authors` when set.
 4. **Mapping Storage**: Transaction IDs, file IDs, and report URLs are saved per journal in `plugin_settings`.
 5. **Veracity Check panel**: In the submission stage of the workflow, staff (managers, section editors, assistants) see a panel between *Submission Files* and *Pre-Review Discussions* with the run status, a link to the document sent, the overall score, issues found, references checked, sources found, a table of authors (ORCID status held by OJS, possible previous retractions, and references to their own work), a link to the full report, or the error message. It reads `GET api/v1/veracity/{submissionId}`, which asks the Veracity API server-side so the API key never reaches the browser.
+6. **Usage**: every check the API accepts is counted for the journal, including each **Run again**; rejected files are not. Managers and section editors see the count for this calendar year, each earlier year and all time under **Statistics > Veracity**, and the plugin settings show a summary. The plugin keeps this count itself because the Veracity API does not report usage or quotas, so checks made with the same API key outside this journal are not included. For checks sent before this feature was added, only the latest one per file is counted.
+7. **Quota warning**: when a yearly quota is set, a warning appears from 80% of it, and a stronger one once it is reached, in the Veracity Check panel, on **Statistics > Veracity** and in the plugin settings. Checks are never blocked. Years run from January to December.
 
 ## Repository Structure
 
@@ -58,11 +61,13 @@ veracity-ojs-plugin/
 │   ├── Constants.php          # API & setting constants
 │   ├── enums/TriggerMode.php  # Automatic / Manual trigger mode
 │   ├── ManuscriptHandler.php  # Submission file upload & Veracity API client
+│   ├── UsageTracker.php       # Counts the checks sent by each journal
+│   ├── UsageStatsHandler.php  # Veracity page in the Statistics menu
 │   └── Settings/              # Plugin settings UI & form handlers
 ├── resources/                 # Vue component, CSS and JS enums for the workflow panel (built to public/build)
 ├── registry/                  # UI locale keys exposed to the Vue panel
 ├── locale/en/locale.po        # English translations
-├── templates/settings.tpl     # Smarty settings modal template
+├── templates/                 # Smarty templates (settings modal, usage page)
 ├── docs/COPYING               # GNU GPL v3 license
 └── scripts/package-plugin.py  # Build uploadable .tar.gz / .zip archives
 ```
