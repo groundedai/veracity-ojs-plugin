@@ -298,10 +298,6 @@ class ManuscriptHandler
      */
     private function getSubmissionAuthors(int $submissionId): ?string
     {
-        if ($submissionId <= 0) {
-            return null;
-        }
-
         $submission = Repo::submission()->get($submissionId);
         $publication = $submission?->getCurrentPublication();
         $authors = $publication?->getData('authors');
@@ -319,7 +315,7 @@ class ManuscriptHandler
             }
         }
 
-        return $names ? implode(', ', array_unique($names)) : null;
+        return $names ? implode(', ', $names) : null;
     }
 
     /**
