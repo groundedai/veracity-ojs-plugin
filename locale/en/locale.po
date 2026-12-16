@@ -68,6 +68,30 @@ msgstr "Overall score"
 msgid "plugins.generic.veracity.check.sourcesFound"
 msgstr "Sources found"
 
+msgid "plugins.generic.veracity.check.author"
+msgstr "Author check"
+
+msgid "plugins.generic.veracity.check.corresponding"
+msgstr "(corresponding)"
+
+msgid "plugins.generic.veracity.check.orcid"
+msgstr "ORCID"
+
+msgid "plugins.generic.veracity.check.orcid.verified"
+msgstr "Verified"
+
+msgid "plugins.generic.veracity.check.orcid.unverified"
+msgstr "Unverified"
+
+msgid "plugins.generic.veracity.check.orcid.missing"
+msgstr "Missing"
+
+msgid "plugins.generic.veracity.check.retractions"
+msgstr "Possible retractions"
+
+msgid "plugins.generic.veracity.check.ownReferences"
+msgstr "References to own work"
+
 msgid "plugins.generic.veracity.check.viewReport"
 msgstr "View full report"
 

@@ -112,6 +112,51 @@
     grid-template-columns: repeat(4, 1fr);
   }
 }
+.veracityCheck__tableWrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border-color-light);
+  border-radius: var(--radius);
+}
+.veracityCheck__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.veracityCheck__table th,
+.veracityCheck__table td {
+  padding: var(--spacing-2) var(--spacing-3);
+  text-align: start;
+}
+.veracityCheck__table thead th {
+  color: var(--text-color-secondary);
+  font: var(--font-sm-normal);
+  font-weight: 700;
+  background: var(--background-color-default);
+}
+.veracityCheck__table tbody tr {
+  border-top: 1px solid var(--border-color-light);
+}
+.veracityCheck__table tbody th {
+  color: var(--text-color-heading);
+  font: var(--font-base-bold);
+}
+.veracityCheck__orcid {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+.veracityCheck__orcid::before {
+  content: "";
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+  border-radius: var(--radius-full);
+  background: var(--text-color-secondary);
+}
+.veracityCheck__orcid--verified::before {
+  background: var(--color-success);
+}
+.veracityCheck__orcid--unverified::before {
+  background: var(--color-stage-in-review);
+}
 .veracityCheck__label {
   margin-left: var(--spacing-2);
   padding: var(--spacing-0-5) var(--spacing-2);
