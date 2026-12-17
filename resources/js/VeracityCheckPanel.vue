@@ -58,6 +58,36 @@
         </div>
       </dl>
 
+      <div v-if="check.authors?.length" class="veracityCheck__tableWrapper">
+        <table class="veracityCheck__table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t("plugins.generic.veracity.check.author") }}</th>
+              <th scope="col">{{ t("plugins.generic.veracity.check.orcid") }}</th>
+              <th scope="col">{{ t("plugins.generic.veracity.check.retractions") }}</th>
+              <th scope="col">{{ t("plugins.generic.veracity.check.ownReferences") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(author, index) in check.authors" :key="index">
+              <th scope="row">
+                {{ author.name }}
+                <template v-if="author.isCorresponding">
+                  {{ t("plugins.generic.veracity.check.corresponding") }}
+                </template>
+              </th>
+              <td>
+                <span :class="`veracityCheck__orcid veracityCheck__orcid--${author.orcidStatus}`">
+                  {{ t(`plugins.generic.veracity.check.orcid.${author.orcidStatus}`) }}
+                </span>
+              </td>
+              <td>{{ author.retractions ?? "—" }}</td>
+              <td>{{ author.references ?? "—" }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <p v-if="check.error" class="veracityCheck__error">{{ check.error }}</p>
 
       <a
