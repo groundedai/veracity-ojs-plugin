@@ -32,8 +32,122 @@ msgstr "Manual"
 msgid "plugins.generic.veracity.settings.triggerMode.manualDescription"
 msgstr "Staff start the check from the submission page."
 
+msgid "plugins.generic.veracity.settings.yearlyQuota"
+msgstr "Yearly quota"
+
+msgid "plugins.generic.veracity.settings.yearlyQuotaDescription"
+msgstr "Number of checks in your Veracity subscription, from January to December. Staff are warned from 80% of it; checks are never blocked. Leave empty for no warnings."
+
+msgid "plugins.generic.veracity.settings.yearlyQuotaInvalid"
+msgstr "The yearly quota must be a whole number above 0, or empty."
+
 msgid "plugins.generic.veracity.settings.saved"
 msgstr "Settings saved successfully."
+
+msgid "plugins.generic.veracity.usage.title"
+msgstr "Veracity usage"
+
+msgid "plugins.generic.veracity.usage.description"
+msgstr "Checks this journal has sent to Veracity. Running a check again counts as another check. Files that Veracity did not accept are not counted."
+
+msgid "plugins.generic.veracity.usage.summary"
+msgstr "This year: {$thisYear}. All time: {$allTime}."
+
+msgid "plugins.generic.veracity.usage.viewDetails"
+msgstr "View yearly usage"
+
+msgid "plugins.generic.veracity.usage.thisYear"
+msgstr "This year"
+
+msgid "plugins.generic.veracity.usage.allTime"
+msgstr "All time"
+
+msgid "plugins.generic.veracity.usage.remaining"
+msgstr "Remaining"
+
+msgid "plugins.generic.veracity.usage.reset"
+msgstr "The quota resets on 1 January."
+
+msgid "plugins.generic.veracity.usage.warning.near"
+msgstr "{$used} of {$quota} checks used this year."
+
+msgid "plugins.generic.veracity.usage.warning.reached"
+msgstr "Yearly quota reached: {$used} of {$quota} checks used this year. Checks are still sent and may cost extra."
+
+msgid "plugins.generic.veracity.usage.year"
+msgstr "Year"
+
+msgid "plugins.generic.veracity.usage.checksSent"
+msgstr "Checks sent"
+
+msgid "plugins.generic.veracity.stats.title"
+msgstr "Veracity statistics"
+
+msgid "plugins.generic.veracity.stats.invalidDate"
+msgstr "The date is not valid. Use the format YYYY-MM-DD."
+
+msgid "plugins.generic.veracity.stats.quality"
+msgstr "Quality of submissions"
+
+msgid "plugins.generic.veracity.stats.qualityDescription"
+msgstr "Submissions received in this period. Each one counts once, with its latest completed check."
+
+msgid "plugins.generic.veracity.stats.collecting"
+msgstr "Getting the latest results from Veracity…"
+
+msgid "plugins.generic.veracity.stats.pending"
+msgstr "{$count} checks have no result yet. They are not included below."
+
+msgid "plugins.generic.veracity.stats.none"
+msgstr "No submission received in this period has a completed check."
+
+msgid "plugins.generic.veracity.stats.submissionsChecked"
+msgstr "Submissions checked"
+
+msgid "plugins.generic.veracity.stats.ofReceived"
+msgstr "of {$count} received"
+
+msgid "plugins.generic.veracity.stats.averageScore"
+msgstr "Average score"
+
+msgid "plugins.generic.veracity.stats.sourcesFoundPercentage"
+msgstr "Sources found (%)"
+
+msgid "plugins.generic.veracity.stats.averageIssues"
+msgstr "Issues per submission"
+
+msgid "plugins.generic.veracity.stats.failed"
+msgstr "Could not be checked"
+
+msgid "plugins.generic.veracity.stats.scoreLabels"
+msgstr "Results"
+
+msgid "plugins.generic.veracity.stats.received"
+msgstr "Received"
+
+msgid "plugins.generic.veracity.stats.checked"
+msgstr "Checked"
+
+msgid "plugins.generic.veracity.stats.month"
+msgstr "Month"
+
+msgid "plugins.generic.veracity.stats.byMonth"
+msgstr "By month"
+
+msgid "plugins.generic.veracity.stats.submissions"
+msgstr "Submissions, lowest score first"
+
+msgid "plugins.generic.veracity.stats.submission"
+msgstr "Submission"
+
+msgid "plugins.generic.veracity.stats.score"
+msgstr "Score"
+
+msgid "plugins.generic.veracity.stats.issues"
+msgstr "Issues"
+
+msgid "plugins.generic.veracity.stats.references"
+msgstr "References"
 
 msgid "plugins.generic.veracity.check.title"
 msgstr "Veracity Check"
@@ -53,6 +167,9 @@ msgstr "Failed"
 msgid "plugins.generic.veracity.check.run"
 msgstr "Run check"
 
+msgid "plugins.generic.veracity.check.retry"
+msgstr "Run again"
+
 msgid "plugins.generic.veracity.check.documentSent"
 msgstr "Document sent:"
 
@@ -67,6 +184,30 @@ msgstr "Overall score"
 
 msgid "plugins.generic.veracity.check.sourcesFound"
 msgstr "Sources found"
+
+msgid "plugins.generic.veracity.check.author"
+msgstr "Author check"
+
+msgid "plugins.generic.veracity.check.corresponding"
+msgstr "(corresponding)"
+
+msgid "plugins.generic.veracity.check.orcid"
+msgstr "ORCID"
+
+msgid "plugins.generic.veracity.check.orcid.verified"
+msgstr "Verified"
+
+msgid "plugins.generic.veracity.check.orcid.unverified"
+msgstr "Unverified"
+
+msgid "plugins.generic.veracity.check.orcid.missing"
+msgstr "Missing"
+
+msgid "plugins.generic.veracity.check.retractions"
+msgstr "Possible retractions"
+
+msgid "plugins.generic.veracity.check.ownReferences"
+msgstr "References to own work"
 
 msgid "plugins.generic.veracity.check.viewReport"
 msgstr "View full report"

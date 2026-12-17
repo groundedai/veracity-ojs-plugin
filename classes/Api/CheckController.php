@@ -10,8 +10,11 @@
  *
  * GET api/v1/veracity/{submissionId} returns the latest check for a submission:
  * {status, fileName, fileUrl, issues, references, overallScore, scoreLabel,
- *  sourcesFound, sourcesFoundPercentage, reportUrl, error}
- * where status is one of notRun, processing, completed, failed.
+ *  sourcesFound, sourcesFoundPercentage, authors, reportUrl, error, usageWarning}
+ * where status is one of notRun, processing, completed, failed, and authors has
+ * one {name, isCorresponding, orcidStatus, retractions, references} per
+ * contributor of the submission. usageWarning is {status, message} from 80% of the
+ * journal's yearly quota, and null otherwise.
  *
  * POST api/v1/veracity/{submissionId} sends the submission's latest manuscript
  * file to Veracity, then returns the same response as GET.
@@ -21,8 +24,10 @@ namespace APP\plugins\generic\veracity\classes\Api;
 
 use APP\core\Application;
 use APP\facades\Repo;
+use APP\plugins\generic\veracity\classes\CheckLog;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\classes\ManuscriptHandler;
+use APP\plugins\generic\veracity\classes\UsageTracker;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -96,7 +101,7 @@ class CheckController extends PKPBaseController
         );
 
         if (!is_array($mapping)) {
-            return response()->json(['status' => 'notRun']);
+            return $this->checkResponse($contextId, ['status' => 'notRun']);
         }
 
         $check = [
@@ -109,26 +114,31 @@ class CheckController extends PKPBaseController
             'scoreLabel' => null,
             'sourcesFound' => null,
             'sourcesFoundPercentage' => null,
+            'authors' => [],
             'reportUrl' => null,
             'error' => $mapping['error'] ?? null,
         ];
 
         if ($check['error'] || empty($mapping['transaction_id'])) {
-            return response()->json(['status' => 'failed'] + $check);
+            return $this->checkResponse($contextId, ['status' => 'failed'] + $check);
         }
 
-        $apiKey = (string) $this->plugin->getSetting($contextId, Constants::API_KEY);
-        $transaction = $this->apiGet('/status/' . rawurlencode($mapping['transaction_id']), $apiKey)['data'] ?? null;
+        $client = new VeracityClient((string) $this->plugin->getSetting($contextId, Constants::API_KEY));
+        $transaction = $client->getTransaction($mapping['transaction_id']);
 
         if (!$transaction) {
-            return response()->json(['status' => 'failed', 'error' => __('plugins.generic.veracity.check.unreachable')] + $check);
+            return $this->checkResponse($contextId, ['status' => 'failed', 'error' => __('plugins.generic.veracity.check.unreachable')] + $check);
         }
 
         if (!empty($transaction['result_id'])) {
-            $summary = $this->apiGet('/results/' . rawurlencode($transaction['result_id']) . '/summary', $apiKey)['data'] ?? [];
+            $summary = $client->getSummary($transaction['result_id']) ?? [];
+            $analysis = $client->getAnalysis($transaction['result_id']) ?? [];
+            if ($summary) {
+                $this->logResult($contextId, $mapping['transaction_id'], VeracityClient::toLogResult($summary));
+            }
             $reportUrl = $summary['report_url'] ?? $mapping['report_url'] ?? null;
 
-            return response()->json([
+            return $this->checkResponse($contextId, [
                 'status' => 'completed',
                 'issues' => count($summary['alerts'] ?? []),
                 'references' => $summary['reference_count'] ?? null,
@@ -136,15 +146,39 @@ class CheckController extends PKPBaseController
                 'scoreLabel' => $summary['score_label'] ?? null,
                 'sourcesFound' => $summary['sources_found_count'] ?? null,
                 'sourcesFoundPercentage' => $summary['sources_found_percentage'] ?? null,
+                'authors' => $this->authorRows($submission, $analysis),
                 'reportUrl' => is_string($reportUrl) && preg_match('#^https?://#i', $reportUrl) ? $reportUrl : null,
             ] + $check);
         }
 
-        if (preg_match('/fail|error|cancel/i', (string) ($transaction['status'] ?? ''))) {
-            return response()->json(['status' => 'failed', 'error' => __('plugins.generic.veracity.check.failedDefault')] + $check);
+        if (VeracityClient::hasFailed($transaction)) {
+            $this->logResult($contextId, $mapping['transaction_id'], ['status' => CheckLog::STATUS_FAILED]);
+            return $this->checkResponse($contextId, ['status' => 'failed', 'error' => __('plugins.generic.veracity.check.failedDefault')] + $check);
         }
 
-        return response()->json($check);
+        return $this->checkResponse($contextId, $check);
+    }
+
+    /**
+     * Keep the result of a check for the statistics page.
+     */
+    private function logResult(int $contextId, string $transactionId, array $result): void
+    {
+        $log = new CheckLog($this->plugin);
+        $check = $log->getChecks($contextId)[$transactionId] ?? null;
+        if ($check) {
+            $log->saveResult($contextId, $transactionId, $check, $result);
+        }
+    }
+
+    /**
+     * A check as a JSON response, with the journal's quota warning added.
+     */
+    private function checkResponse(int $contextId, array $check): JsonResponse
+    {
+        return response()->json(array_merge($check, [
+            'usageWarning' => (new UsageTracker($this->plugin))->getUsage($contextId)['warning'],
+        ]));
     }
 
     /**
@@ -170,6 +204,145 @@ class CheckController extends PKPBaseController
         }
 
         return $this->get();
+    }
+
+    /**
+     * The submission's authors that Veracity matched to earlier retracted work.
+     *
+     * Only the full result has this: the summary endpoint does not return author checks.
+     *
+     * @param array $analysis The full Veracity result
+     * @return array|null List of {name, count}, count being the retractions matched;
+     *                    null when the check was not run
+     */
+    private function previousRetractions(array $analysis): ?array
+    {
+        foreach ($analysis['aggregate_checks'] ?? [] as $check) {
+            if (($check['type'] ?? null) === 'aggregate_previous_retractions_check') {
+                return array_map(
+                    fn (array $author) => [
+                        'name' => $author['generated_full_name'] ?? $author['full_name'] ?? '',
+                        'count' => count($author['matched_retractions'] ?? []),
+                    ],
+                    $check['authors_with_matched_retractions'] ?? []
+                );
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The submission's authors whose own work is cited in the manuscript.
+     *
+     * Veracity lists every cited author; only those it matched to an author of the
+     * submission are kept, under the submission author's name. An author cited under
+     * several name forms is listed once, each reference counted once.
+     *
+     * @param array $analysis The full Veracity result
+     * @return array|null List of {name, count}, count being the references they authored;
+     *                    null when the analysis was not run
+     */
+    private function selfCitations(array $analysis): ?array
+    {
+        if (!isset($analysis['representation_analysis']['author']['table'])) {
+            return null;
+        }
+
+        $referenceIds = [];
+        foreach ($analysis['representation_analysis']['author']['table'] as $author) {
+            if ($author['doc_author_match']['is_match'] ?? false) {
+                $name = $author['doc_author_match']['generated_full_name'] ?? $author['generated_full_name'] ?? '';
+                $referenceIds[$name] = array_merge($referenceIds[$name] ?? [], $author['ref_ids'] ?? []);
+            }
+        }
+
+        return array_map(
+            fn (string $name, array $ids) => ['name' => $name, 'count' => count(array_unique($ids))],
+            array_map('strval', array_keys($referenceIds)),
+            array_values($referenceIds)
+        );
+    }
+
+    /**
+     * One row per contributor of the submission, in contributor order.
+     *
+     * The ORCID status comes from OJS: verified, unverified or missing. The counts
+     * come from Veracity and are matched by name, as it returns no OJS author ID.
+     *
+     * @param PKPSubmission $submission
+     * @param array $analysis The full Veracity result
+     * @return array List of {name, isCorresponding, orcidStatus, retractions, references}
+     */
+    private function authorRows(PKPSubmission $submission, array $analysis): array
+    {
+        $publication = $submission->getCurrentPublication();
+        $checkedNames = array_map(
+            fn (array $author) => $this->nameKey($author['generated_full_name'] ?? $author['full_name'] ?? ''),
+            $analysis['authors'] ?? []
+        );
+        $retractions = $this->previousRetractions($analysis);
+        $selfCitations = $this->selfCitations($analysis);
+
+        $rows = [];
+        foreach ($publication?->getData('authors') ?? [] as $author) {
+            $name = trim($author->getFullName(true, false, $submission->getData('locale') ?: null));
+            $isChecked = in_array($this->nameKey($name), $checkedNames, true);
+
+            $rows[] = [
+                'name' => $name,
+                'isCorresponding' => $author->getId() === $publication->getData('primaryContactId'),
+                'orcidStatus' => match (true) {
+                    !$author->getOrcid() => 'missing',
+                    $author->hasVerifiedOrcid() => 'verified',
+                    default => 'unverified',
+                },
+                'retractions' => $isChecked ? $this->countForName($retractions, $name, $checkedNames) : null,
+                'references' => $isChecked ? $this->countForName($selfCitations, $name, $checkedNames) : null,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * An author's count in a {name, count} list.
+     *
+     * An entry under a name that is not one of the checked authors could belong to
+     * anyone, so an author who is not listed then gets null rather than a false 0.
+     *
+     * @param array|null $counts
+     * @param string $name
+     * @param array $checkedNames Name keys of the authors Veracity checked
+     * @return int|null 0 when the author has none; null when that is not known
+     */
+    private function countForName(?array $counts, string $name, array $checkedNames): ?int
+    {
+        if ($counts === null) {
+            return null;
+        }
+
+        foreach ($counts as $entry) {
+            if ($this->nameKey($entry['name']) === $this->nameKey($name)) {
+                return $entry['count'];
+            }
+        }
+
+        $entryNames = array_map(fn (array $entry) => $this->nameKey($entry['name']), $counts);
+
+        return array_diff($entryNames, $checkedNames) ? null : 0;
+    }
+
+    /**
+     * A name reduced to its sorted lowercase words, so that case, punctuation and
+     * word order ("Smith, Jane" and "Jane Smith") do not prevent a match.
+     */
+    private function nameKey(string $name): string
+    {
+        $words = preg_split('/[^\p{L}\p{M}\p{N}]+/u', mb_strtolower($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        sort($words, SORT_STRING);
+
+        return implode(' ', $words);
     }
 
     /**
@@ -218,28 +391,5 @@ class CheckController extends PKPBaseController
             null,
             $params
         );
-    }
-
-    /**
-     * GET a Veracity API path, returning the decoded JSON body or null on failure.
-     */
-    private function apiGet(string $path, string $apiKey): ?array
-    {
-        $ch = curl_init(Constants::API_BASE_URL . $path);
-        curl_setopt_array($ch, [
-            CURLOPT_HTTPHEADER => ['X-Api-Key: ' . $apiKey, 'Accept: application/json'],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 15,
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        if ($response === false || $httpCode < 200 || $httpCode >= 300) {
-            error_log("Veracity: GET {$path} failed (HTTP {$httpCode})");
-            return null;
-        }
-
-        return json_decode($response, true) ?: null;
     }
 }

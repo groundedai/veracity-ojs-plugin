@@ -1,6 +1,8 @@
 import VeracityCheckPanel from "./VeracityCheckPanel.vue";
+import VeracityStatsPage from "./VeracityStatsPage.vue";
 
 pkp.registry.registerComponent("VeracityCheckPanel", VeracityCheckPanel);
+pkp.registry.registerComponent("VeracityStatsPage", VeracityStatsPage);
 
 const STAFF_ROLES = [
   pkp.const.ROLE_ID_SITE_ADMIN,

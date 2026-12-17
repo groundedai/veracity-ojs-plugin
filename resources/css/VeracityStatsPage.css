@@ -1,0 +1,66 @@
+/*
+ * Styles for the Veracity page of the Statistics menu.
+ * The cards, tiles and tables are those of the Veracity Check panel.
+ */
+.veracityStats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+.veracityStats__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+.veracityStats__header h1 {
+  margin: 0;
+  color: var(--text-color-heading);
+  font: var(--font-2xl-bold);
+}
+.veracityStats .veracityUsageWarning {
+  margin: 0;
+  font: var(--font-base-normal);
+}
+@container (min-width: 48rem) {
+  .veracityStats__counts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.veracityStats__note {
+  color: var(--text-color-secondary);
+}
+.veracityStats__heading {
+  margin: var(--spacing-3) 0 0;
+  color: var(--text-color-heading);
+  font: var(--font-base-bold);
+}
+.veracityStats__graph {
+  margin: 0;
+}
+.veracityStats__graphHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+.veracityStats__graphHeader .pkpStats__graphSelector {
+  flex-wrap: wrap;
+}
+.veracityStats__graphHeader h2 {
+  margin: 0;
+  color: #fff;
+  font: var(--font-base-bold);
+}
+.veracityStats__date {
+  white-space: nowrap;
+}
+.veracityStats__tableHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}

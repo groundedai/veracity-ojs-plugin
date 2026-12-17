@@ -19,6 +19,11 @@ class Constants
     public const SETTINGS_TEMPLATE = 'settings.tpl';
 
     /**
+     * The file name of the usage statistics template
+     */
+    public const USAGE_TEMPLATE = 'usage.tpl';
+
+    /**
      * The API Key setting name
      */
     public const API_KEY = 'apiKey';
@@ -27,6 +32,11 @@ class Constants
      * The trigger mode setting name (values: see enums\TriggerMode)
      */
     public const TRIGGER_MODE = 'triggerMode';
+
+    /**
+     * The yearly quota setting name: the number of checks in the journal's subscription, 0 when not set
+     */
+    public const YEARLY_QUOTA = 'yearlyQuota';
 
     /**
      * The Veracity API base URL
@@ -48,4 +58,9 @@ class Constants
      * Prefix for storing latest Veracity report mapping per submission
      */
     public const VERACITY_SUBMISSION_MAP_PREFIX = 'veracitySubmissionMap_';
+
+    /**
+     * Prefix for storing each check the Veracity API accepted, by transaction ID (see CheckLog)
+     */
+    public const VERACITY_CHECK_PREFIX = 'veracityCheck_';
 }

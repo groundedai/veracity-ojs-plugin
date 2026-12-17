@@ -11,12 +11,16 @@
 
 namespace APP\plugins\generic\veracity\classes\Settings;
 
+use APP\core\Application;
 use APP\plugins\generic\veracity\classes\Constants;
 use APP\plugins\generic\veracity\classes\enums\TriggerMode;
+use APP\plugins\generic\veracity\classes\UsageTracker;
 use APP\plugins\generic\veracity\VeracityPlugin;
 use APP\template\TemplateManager;
 use PKP\form\Form;
+use PKP\form\validation\FormValidator;
 use PKP\form\validation\FormValidatorPost;
+use PKP\form\validation\FormValidatorRegExp;
 use PKP\form\validation\FormValidatorCSRF;
 
 class SettingsForm extends Form
@@ -39,6 +43,13 @@ class SettingsForm extends Form
         parent::__construct($plugin->getTemplateResource(Constants::SETTINGS_TEMPLATE));
         $this->addCheck(new FormValidatorPost($this));
         $this->addCheck(new FormValidatorCSRF($this));
+        $this->addCheck(new FormValidatorRegExp(
+            $this,
+            Constants::YEARLY_QUOTA,
+            FormValidator::FORM_VALIDATOR_OPTIONAL_VALUE,
+            'plugins.generic.veracity.settings.yearlyQuotaInvalid',
+            '/^[1-9]\d{0,8}$/'
+        ));
     }
 
     /**
@@ -56,6 +67,10 @@ class SettingsForm extends Form
                 $this->plugin->getSetting($this->contextId, Constants::TRIGGER_MODE)
             )->value
         );
+        $this->setData(
+            Constants::YEARLY_QUOTA,
+            $this->plugin->getSetting($this->contextId, Constants::YEARLY_QUOTA) ?: ''
+        );
     }
 
     /**
@@ -63,7 +78,7 @@ class SettingsForm extends Form
      */
     public function readInputData(): void
     {
-        $this->readUserVars([Constants::API_KEY, Constants::TRIGGER_MODE]);
+        $this->readUserVars([Constants::API_KEY, Constants::TRIGGER_MODE, Constants::YEARLY_QUOTA]);
     }
 
     /**
@@ -76,6 +91,14 @@ class SettingsForm extends Form
             'pluginName' => $this->plugin->getName(),
             'triggerModeAutomatic' => TriggerMode::AUTOMATIC->value,
             'triggerModeManual' => TriggerMode::MANUAL->value,
+            'usage' => (new UsageTracker($this->plugin))->getUsage($this->contextId),
+            'usageUrl' => $request->getDispatcher()->url(
+                $request,
+                Application::ROUTE_PAGE,
+                $request->getContext()?->getPath(),
+                'stats',
+                'veracity'
+            ),
         ]);
 
         return parent::fetch($request, $template, $display);
@@ -96,6 +119,13 @@ class SettingsForm extends Form
             $this->contextId,
             Constants::TRIGGER_MODE,
             TriggerMode::fromSetting($this->getData(Constants::TRIGGER_MODE))->value
+        );
+
+        $this->plugin->updateSetting(
+            $this->contextId,
+            Constants::YEARLY_QUOTA,
+            (int) trim((string) $this->getData(Constants::YEARLY_QUOTA)),
+            'int'
         );
 
         return parent::execute(...$functionArgs);

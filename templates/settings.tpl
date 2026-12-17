@@ -77,6 +77,7 @@
 	action="{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="settings" save=true}"
 >
 	{csrf}
+	{include file="common/formErrors.tpl"}
 
 	{fbvFormArea id="veracitySettingsFormArea"}
 		{fbvFormSection label="plugins.generic.veracity.settings.apiKey" description="plugins.generic.veracity.settings.apiKeyDescription"}
@@ -95,6 +96,18 @@
 					<span class="veracityModeCard__text">{translate key="plugins.generic.veracity.settings.triggerMode.manualDescription"}</span>
 				</label>
 			</div>
+		{/fbvFormSection}
+		{fbvFormSection label="plugins.generic.veracity.settings.yearlyQuota" description="plugins.generic.veracity.settings.yearlyQuotaDescription"}
+			{fbvElement type="text" id="yearlyQuota" value=$yearlyQuota size=$fbvStyles.size.SMALL}
+		{/fbvFormSection}
+		{fbvFormSection label="plugins.generic.veracity.usage.title" description="plugins.generic.veracity.usage.description"}
+			{if $usage.warning}
+				<p class="veracityUsageWarning veracityUsageWarning--{$usage.warning.status|escape}">{$usage.warning.message|escape}</p>
+			{/if}
+			<p>
+				{translate key="plugins.generic.veracity.usage.summary" thisYear=$usage.thisYear allTime=$usage.allTime}
+				<a href="{$usageUrl|escape}">{translate key="plugins.generic.veracity.usage.viewDetails"}</a>
+			</p>
 		{/fbvFormSection}
 	{/fbvFormArea}
 
