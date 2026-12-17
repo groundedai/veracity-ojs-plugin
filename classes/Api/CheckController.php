@@ -207,8 +207,10 @@ class CheckController extends PKPBaseController
      * The submission's authors whose own work is cited in the manuscript.
      *
      * Veracity lists every cited author; only those it matched to an author of the
-     * submission are kept, under the submission author's name. An author cited under
-     * several name forms is listed once, each reference counted once.
+     * submission are kept, under the name key of the submission author. An author
+     * cited or matched under several name forms is listed once, each reference counted
+     * once. Matches without a name are kept under an empty key, so that countForName()
+     * can tell that some references could not be attributed.
      *
      * @param array $analysis The full Veracity result
      * @return array|null List of {name, count}, count being the references they authored;
@@ -223,13 +225,13 @@ class CheckController extends PKPBaseController
         $referenceIds = [];
         foreach ($analysis['representation_analysis']['author']['table'] as $author) {
             if ($author['doc_author_match']['is_match'] ?? false) {
-                $name = $author['doc_author_match']['generated_full_name'] ?? $author['generated_full_name'] ?? '';
-                $referenceIds[$name] = array_merge($referenceIds[$name] ?? [], $author['ref_ids'] ?? []);
+                $key = $this->nameKey($author['doc_author_match']['generated_full_name'] ?? $author['generated_full_name'] ?? '');
+                $referenceIds[$key] = array_merge($referenceIds[$key] ?? [], $author['ref_ids'] ?? []);
             }
         }
 
         return array_map(
-            fn (string $name, array $ids) => ['name' => $name, 'count' => count(array_unique($ids))],
+            fn (string $key, array $ids) => ['name' => $key, 'count' => count(array_unique($ids))],
             array_map('strval', array_keys($referenceIds)),
             array_values($referenceIds)
         );
